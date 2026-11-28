@@ -29,6 +29,36 @@ Support multiple events managed by one host. The host can create, view, edit, an
 - Keep public theme JSON limited to non-sensitive visual settings.
 - Treat browser localStorage as local preview storage, not secure multi-device/cloud persistence.
 
+## Visual Frame Designer scope (user-selected: both upload and in-app editing)
+The product must support both workflows, with designs stored independently per event.
+
+### A. Upload an existing design
+- Allow the host to upload a prepared frame artwork (initially PNG/JPG; transparent PNG supported).
+- Preview the uploaded artwork against the selected photo layout and print size.
+- Provide fit/position controls and validation for image dimensions/aspect ratio.
+- Keep the uploaded frame asset associated with that event only.
+- Do not expose private customer photos or credentials through public theme files.
+
+### B. Build and edit designs inside the app
+- Provide a visual editor with a live preview of the final photobooth output.
+- Add, select, move, resize, and delete design elements.
+- Support text elements (event names, date, tagline), image/logo elements, decorative assets, colours, borders, and backgrounds.
+- Offer font choices from a controlled list, text alignment, layering/order, and alignment guides.
+- Support the app's supported photo layouts and print sizes; clearly show safe areas and photo cut-outs.
+- Save, reopen, duplicate, and reset a design for the selected event.
+- Provide a preview/test render before publishing the design to guests.
+
+### C. Per-event design management
+- Each event owns its frame design, uploaded artwork, assets, and design settings.
+- Switching events must load the correct design and must not overwrite another event's design.
+- The generated guest experience, QR sign, album presentation where supported, and print output should use the selected event's published design.
+- Keep a draft/published distinction so edits do not unexpectedly change a live event until the host publishes them.
+
+### Implementation sequence
+- Treat the designer as a dedicated product phase after the multiple-event data model and dashboard are stable.
+- First implement upload-and-preview, then the in-app editor, then event-specific publishing and regression tests.
+- Preserve existing built-in frames and custom JSON theme loading as backward-compatible options.
+
 ## Not in Phase 1
 - Password authentication, expiring access, or single-use QR enforcement (planned for the security phase and requires server-side enforcement).
 - Full drag-and-drop visual frame editor (planned for the frame-designer phase).
