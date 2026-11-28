@@ -1619,15 +1619,70 @@ const EVENTS = {
 };
 const EV = () => EVENTS[cfg.ev] || EVENTS.wedding;
 const hasParams = location.search.length > 1;
+const EVENT_STORE_KEY = "wePhotobooth.events.v1";
+const ACTIVE_EVENT_KEY = "wePhotobooth.activeEventId";
+const makeEventId = () => "evt-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7);
+const eventLabel = c => {
+  const E=EVENTS[c.ev]||EVENTS.wedding, n2=E.n2?c.g:"";
+  return (c.b&&n2?c.b+E.join+n2:(c.b||n2||E.fb)) || "Untitled event";
+};
+function readEventStore(){
+  try{
+    const v=JSON.parse(localStorage.getItem(EVENT_STORE_KEY)||"null");
+    if(v&&v.version===1&&Array.isArray(v.events)) return v;
+  }catch(e){}
+  return {version:1,activeEventId:"",events:[]};
+}
+function writeEventStore(store){
+  try{ localStorage.setItem(EVENT_STORE_KEY,JSON.stringify(store)); return true; }catch(e){ return false; }
+}
+const eventStore = readEventStore();
+let activeEventId = "";
 const cfg = (()=>{
-  let saved={}; try{ saved=JSON.parse(localStorage.getItem("pbcfg2")||"{}"); }catch(e){}
-  const o=Object.assign({},DEF,saved), q=new URLSearchParams(location.search); let any=false;
+  let legacy={}; try{ legacy=JSON.parse(localStorage.getItem("pbcfg2")||"{}"); }catch(e){}
+  const q=new URLSearchParams(location.search);
+  const requestedId=q.get("event")||"";
+  let record=requestedId?eventStore.events.find(e=>e.id===requestedId):null;
+  if(!record){
+    const savedId=eventStore.activeEventId||localStorage.getItem(ACTIVE_EVENT_KEY)||"";
+    record=eventStore.events.find(e=>e.id===savedId)||eventStore.events[0]||null;
+  }
+  if(!record){
+    const migrated=Object.assign({},DEF,legacy);
+    record={id:makeEventId(),name:eventLabel(migrated),config:migrated,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+    eventStore.events.push(record);
+  }
+  activeEventId=record.id;
+  eventStore.activeEventId=activeEventId;
+  const o=Object.assign({},DEF,record.config||legacy);
+  let any=false;
   for(const k of Object.keys(DEF)) if(q.has(k)){ o[k]=q.get(k); any=true; }
   if(!PAPERS[o.p]) o.p="4x6";
-  if(any) try{ localStorage.setItem("pbcfg2",JSON.stringify(o)); }catch(e){}
+  if(!hasParams){
+    record.config=Object.assign({},o);
+    record.name=eventLabel(o);
+    record.updatedAt=new Date().toISOString();
+    writeEventStore(eventStore);
+    try{ localStorage.setItem(ACTIVE_EVENT_KEY,activeEventId); }catch(e){}
+    // Keep the legacy key in sync so existing app code and older versions remain compatible.
+    try{ localStorage.setItem("pbcfg2",JSON.stringify(o)); }catch(e){}
+  }
   return o;
 })();
-function saveCfg(){ try{ localStorage.setItem("pbcfg2",JSON.stringify(cfg)); }catch(e){} }
+function saveCfg(){
+  try{
+    localStorage.setItem("pbcfg2",JSON.stringify(cfg));
+    if(!hasParams){
+      const store=readEventStore(), i=store.events.findIndex(e=>e.id===activeEventId);
+      const record={id:activeEventId,name:eventLabel(cfg),config:Object.assign({},cfg),updatedAt:new Date().toISOString()};
+      if(i>=0){ record.createdAt=store.events[i].createdAt||record.updatedAt; store.events[i]=record; }
+      else { record.createdAt=record.updatedAt; store.events.push(record); }
+      store.version=1; store.activeEventId=activeEventId;
+      writeEventStore(store);
+      localStorage.setItem(ACTIVE_EVENT_KEY,activeEventId);
+    }
+  }catch(e){}
+}
 const names = () => { const E=EV(), n2=E.n2?cfg.g:""; return cfg.b && n2 ? cfg.b+E.join+n2 : (cfg.b||n2||E.fb); };
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dparts = () => { const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(cfg.d||""); return m?{y:m[1],m:m[2],d:m[3]}:null; };
