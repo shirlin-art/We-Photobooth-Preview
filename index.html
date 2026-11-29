@@ -2369,6 +2369,7 @@ function drawBase(){
     bc.clearRect(0,0,1200,H); bc.drawImage(t,0,0); bc.drawImage(t,TW,0);
     bc.save(); bc.strokeStyle="rgba(120,120,120,.6)"; bc.lineWidth=3; bc.setLineDash([16,12]); bc.beginPath(); bc.moveTo(TW,0); bc.lineTo(TW,H); bc.stroke(); bc.restore();
   } else drawSheet(bc);
+  if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay) bc.drawImage(frameOverlayImg,0,0,1200,H);
 }
 function drawSheet(c){
   const f=state.frame, dk=f.deco;
@@ -2402,7 +2403,6 @@ function drawSheet(c){
     if(dk==="polaroid"){ const pt=names()+" · "+fmtDate(); fitText(c,pt,'600 {s}px Caveat, cursive',52,W-100); c.fillText(pt,W/2,1726); }
     else if(!(logoOK()&&!state.logoGone)){ fitText(c,footerText(),'italic 500 {s}px "Playfair Display", serif',38,W-240); c.fillText(footerText(),W/2,1724); }
   }
-  if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay) c.drawImage(frameOverlayImg,0,0,W,H);
 }
 function setFont(c,o){
   if(o.type==="emoji") c.font='200px '+EMO;
