@@ -1716,7 +1716,7 @@ function activateEvent(id){
   persistActiveEvent();const store=readEventStore(),rec=store.events.find(e=>e.id===id);if(!rec)return;
   activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});store.activeEventId=id;writeEventStore(store);
   try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
-  activeCustomThemeId="";applyTheme();refreshHost();renderEventList();toast("Event switched.");
+  activeCustomThemeId="";applyTheme();openHost();toast("Event switched. Settings reloaded.");
 }
 function createEvent(){
   persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
@@ -2817,7 +2817,7 @@ $("#eventCreate").onclick=createEvent;
 $("#hApply").onclick = () => {
   cfg.b=$("#hB").value.trim(); cfg.g=$("#hG").value.trim(); cfg.d=$("#hD").value||cfg.d; cfg.t=$("#hT").value.trim(); cfg.c=$("#hC").value||DEF.c; cfg.p=$("#hP").value;
   cfg.ev=$("#hEv").value; cfg.lang=$("#hLang").value; if(cfg.lang) setLang(cfg.lang); cfg.cn=$("#hCn").value.trim(); cfg.up=$("#hUp").value.trim(); cfg.tg=($("#hTg").value.trim()||DEF.tg).replace(/[^a-zA-Z0-9_-]/g,"-"); cfg.raw=$("#hRaw").checked?"1":"0";
-  saveCfg(); applyTheme(); refreshHost(); toast("Saved. Now print the QR sign.");
+  saveCfg(); applyTheme(); refreshHost(); renderEventList(); toast("Saved. Now print the QR sign.");
 };
 $("#printSign").onclick = () => printSign("Scan to take a photo!", guestUrl(""), "1  Scan     2  Smile     3  Print");
 $("#printAlbum").onclick = () => { if(!cloudOn()){ toast("Set up the cloud album first"); return; } printSign("See all our photos!", guestUrl("#album"), "Scan to view and download"); };
