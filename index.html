@@ -1424,6 +1424,17 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   #toast.on{opacity:1}
 
+  .event-manager{margin:10px 0;padding:12px;background:#faf4ec;border-radius:14px;text-align:left}
+  .event-manager h4{margin:0 0 8px;font-size:15px}
+  #eventList{display:grid;gap:8px}
+  .event-card{display:flex;align-items:center;gap:8px;padding:9px;background:#fff;border:1px solid #eadfd4;border-radius:10px}
+  .event-card .event-info{min-width:0;flex:1}
+  .event-card .event-name{font-weight:700;overflow-wrap:anywhere}
+  .event-card .event-meta{font-size:11px;opacity:.65;margin-top:2px}
+  .event-card .event-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+  .event-card button{font:inherit;font-size:12px;padding:6px 8px;border:1px solid #e5d8ca;border-radius:8px;background:#fff}
+  .event-card.active{border-color:var(--rose);box-shadow:0 0 0 1px var(--rose)}
+  .event-manager .event-new{width:100%;margin-top:9px}
   .langsw{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;z-index:5;display:flex;gap:4px;background:rgba(255,255,255,.75);border-radius:999px;padding:3px}
   .langsw button{border:0;background:transparent;font:inherit;font-weight:700;font-size:13px;padding:5px 11px;border-radius:999px;color:#6b5a52;cursor:pointer}
   .langsw button.on{background:var(--rose);color:#fff}
@@ -1561,7 +1572,9 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
 </div></div>
 
 <div class="modal" id="mHost"><div class="sheet">
-  <h3 id="hTitle">✏️ Event settings</h3>
+  <h3 id="hTitle">✏️ Host Dashboard</h3>
+  <div class="event-manager"><h4>📅 Your events</h4><div id="eventList"></div><button class="btn small event-new" id="eventCreate">＋ Create new event</button><p class="small-note">Each event has its own settings and guest QR link on this device.</p></div>
+  <details id="eventSettings" open><summary>⚙️ Active event settings</summary>
   <label>Event type<select id="hEv"></select></label>
   <label>Language for guests<select id="hLang"><option value="">Auto (phone language)</option><option value="en">English</option><option value="zh">中文</option><option value="ms">Bahasa Melayu</option></select></label>
   <p class="small-note">Fill this in, tap Save, then print the QR sign. Guests who scan it get your settings automatically.</p>
@@ -1603,6 +1616,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <p class="small-note">Print station: open this link on the laptop that is connected to the printer. It shows every new collage and prints it.</p>
   <div class="btnrow"><button class="btn alt small" id="hInstall">📲 Install as app</button></div>
   <p class="small-note" id="installHelp"></p>
+  </details>
   <button class="btn small" data-close>Close</button>
 </div></div>
 
@@ -1690,6 +1704,54 @@ function saveCfg(){
     }
   }catch(e){}
 }
+function persistActiveEvent(){
+  const store=readEventStore(),i=store.events.findIndex(e=>e.id===activeEventId),now=new Date().toISOString();
+  const rec={id:activeEventId,name:eventLabel(cfg),config:Object.assign({},cfg),updatedAt:now};
+  if(i>=0){rec.createdAt=store.events[i].createdAt||now;store.events[i]=rec;}else{rec.createdAt=now;store.events.push(rec);}
+  store.version=1;store.activeEventId=activeEventId;
+  if(!writeEventStore(store))toast("Could not save events. Check device storage.");
+  try{localStorage.setItem(ACTIVE_EVENT_KEY,activeEventId);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
+}
+function activateEvent(id){
+  persistActiveEvent();const store=readEventStore(),rec=store.events.find(e=>e.id===id);if(!rec)return;
+  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});store.activeEventId=id;writeEventStore(store);
+  try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
+  activeCustomThemeId="";applyTheme();refreshHost();renderEventList();toast("Event switched.");
+}
+function createEvent(){
+  persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
+  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:""});
+  const rec={id:makeEventId(),name:"New Event",config:fresh,createdAt:now,updatedAt:now};
+  store.events.push(rec);store.activeEventId=rec.id;store.version=1;
+  if(!writeEventStore(store)){toast("Could not create event. Check device storage.");return;}
+  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);
+  try{localStorage.setItem(ACTIVE_EVENT_KEY,rec.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
+  activeCustomThemeId="";applyTheme();openHost();renderEventList();$("#eventSettings").open=true;toast("New event created. Add its details below.");
+}
+function deleteEvent(id){
+  const store=readEventStore();if(store.events.length<=1){toast("Keep at least one event.");return;}
+  const rec=store.events.find(e=>e.id===id);if(!rec||!confirm('Delete "'+(rec.name||"this event")+'"? Its saved settings will be removed from this device.'))return;
+  store.events=store.events.filter(e=>e.id!==id);
+  if(store.activeEventId===id){const next=store.events[0];store.activeEventId=next.id;activeEventId=next.id;Object.assign(cfg,DEF,next.config||{});
+    try{localStorage.setItem(ACTIVE_EVENT_KEY,next.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
+    activeCustomThemeId="";applyTheme();refreshHost();
+  }
+  writeEventStore(store);renderEventList();toast("Event removed from this device.");
+}
+function renderEventList(){
+  const root=$("#eventList");if(!root)return;const store=readEventStore();root.innerHTML="";
+  store.events.forEach(rec=>{
+    const card=document.createElement("div");card.className="event-card"+(rec.id===activeEventId?" active":"");
+    const info=document.createElement("div");info.className="event-info";
+    const name=document.createElement("div");name.className="event-name";name.textContent=rec.name||"Untitled event";
+    const meta=document.createElement("div");meta.className="event-meta";meta.textContent=(rec.id===activeEventId?"● Active · ":"")+((rec.config&&EVENTS[rec.config.ev])?EVENTS[rec.config.ev].name.replace(/^\\S+\\s/,""):"Event");
+    info.append(name,meta);const actions=document.createElement("div");actions.className="event-actions";
+    if(rec.id!==activeEventId){const sw=document.createElement("button");sw.textContent="Switch";sw.onclick=()=>activateEvent(rec.id);actions.append(sw);}
+    const del=document.createElement("button");del.textContent="Delete";del.onclick=()=>deleteEvent(rec.id);actions.append(del);
+    card.append(info,actions);root.append(card);
+  });
+}
+
 const names = () => { const E=EV(), n2=E.n2?cfg.g:""; return cfg.b && n2 ? cfg.b+E.join+n2 : (cfg.b||n2||E.fb); };
 const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const dparts = () => { const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(cfg.d||""); return m?{y:m[1],m:m[2],d:m[3]}:null; };
@@ -2690,6 +2752,7 @@ $("#shareBtn").onclick = async () => {
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 function guestUrl(hash){
   const q=new URLSearchParams(); Object.keys(DEF).forEach(k=>{ if(cfg[k]!==DEF[k] || "bgdc".includes(k)&&k.length===1) q.set(k,cfg[k]); });
+  if(activeEventId) q.set("event",activeEventId);
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
   return location.origin+location.pathname+"?"+q.toString()+(hash||"");
 }
@@ -2740,6 +2803,7 @@ $("#logoFile").onchange=async e=>{
   }catch(err){ toast("Logo upload failed: "+String(err.message||err).slice(0,60)); }
 };
 function openHost(){
+  renderEventList();
   const hev=$("#hEv"); if(!hev.options.length) Object.entries(EVENTS).forEach(([k,v])=>{ const o=document.createElement("option"); o.value=k; o.textContent=v.name; hev.append(o); });
   hev.value=EVENTS[cfg.ev]?cfg.ev:"wedding"; applyEventLabels(); showLogoUi();
   $("#hLang").value=cfg.lang||""; $("#hB").value=cfg.b; $("#hG").value=cfg.g; $("#hD").value=/^\d{4}-\d{2}-\d{2}$/.test(cfg.d)?cfg.d:""; $("#hT").value=cfg.t; $("#hC").value=cfg.c;
@@ -2749,6 +2813,7 @@ function openHost(){
   $("#installHelp").textContent = ""; refreshHost(); $("#mHost").classList.add("on");
 }
 $("#gear").onclick = openHost; $("#goHost").onclick = openHost;
+$("#eventCreate").onclick=createEvent;
 $("#hApply").onclick = () => {
   cfg.b=$("#hB").value.trim(); cfg.g=$("#hG").value.trim(); cfg.d=$("#hD").value||cfg.d; cfg.t=$("#hT").value.trim(); cfg.c=$("#hC").value||DEF.c; cfg.p=$("#hP").value;
   cfg.ev=$("#hEv").value; cfg.lang=$("#hLang").value; if(cfg.lang) setLang(cfg.lang); cfg.cn=$("#hCn").value.trim(); cfg.up=$("#hUp").value.trim(); cfg.tg=($("#hTg").value.trim()||DEF.tg).replace(/[^a-zA-Z0-9_-]/g,"-"); cfg.raw=$("#hRaw").checked?"1":"0";
