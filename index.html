@@ -2382,21 +2382,10 @@ function drawBase(){
     bc.clearRect(0,0,1200,H); bc.drawImage(t,0,0); bc.drawImage(t,TW,0);
     bc.save(); bc.strokeStyle="rgba(120,120,120,.6)"; bc.lineWidth=3; bc.setLineDash([16,12]); bc.beginPath(); bc.moveTo(TW,0); bc.lineTo(TW,H); bc.stroke(); bc.restore();
   } else drawSheet(bc);
+  /* Correct layer order: draw the photo/layout first, then the uploaded frame overlay.
+     Transparent/green-keyed areas reveal the photos; decorative elements stay above them. */
   if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     bc.drawImage(frameOverlayImg,0,0,1200,H);
-    /* Keep captured photos visible above an uploaded frame's background.
-       The frame artwork remains around the photo windows. */
-    const slots=L?L.slots():[];
-    const drawPhoto=(slot,offset)=>{
-      const shot=state.shots[slots.indexOf(slot)];
-      if(!shot)return;
-      coverDraw(bc,shot,slot.x+offset,slot.y,slot.w,slot.h,state.frame.r||0);
-    };
-    slots.forEach(slot=>{
-      const idx=slots.indexOf(slot),shot=state.shots[idx];
-      if(shot) coverDraw(bc,shot,slot.x,slot.y,slot.w,slot.h,state.frame.r||0);
-      if(L&&L.tile&&shot) coverDraw(bc,shot,slot.x+TW,slot.y,slot.w,slot.h,state.frame.r||0);
-    });
   }
 }
 function drawSheet(c){
