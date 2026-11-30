@@ -1600,13 +1600,13 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <p class="small-note">The logo goes on every collage (guests can move or delete it). Uploading needs the cloud album settings below, so guests' phones can load it.</p>
   <section style="margin:14px 0;padding:12px;border:1px solid #e5d8ca;border-radius:12px;background:#fffaf6">
 <h4>🖼️ Frame Designer · Upload frame</h4>
-<p class="small-note">Upload your complete background design (PNG or JPG). No transparent centre or photo cutouts needed. The app automatically places each selected photo layout above your background. Configure the Cloud album first so guests can load it.</p>
-<div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png,image/jpeg" hidden></div>
+<p class="small-note">Upload a transparent PNG frame overlay. Keep the centre/photo windows transparent so the original frame and automatically placed photos remain visible. Your decorations sit on top; the selected photo layout continues to work normally. Each Event keeps its own frame. Configure the Cloud album first so guests can load it.</p>
+<div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
 <div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
 <canvas id="frameGuideCanvas" width="240" height="360" aria-label="Frame and photo placement preview"></canvas>
 <div class="frame-legend"><span><i class="photo-key"></i> Photo area</span><span><i class="safe-key"></i> Safe margin</span></div>
-<p class="small-note">Blue areas show where the app automatically places photos above your background. Your full design stays underneath; the same background is reused for different photo layouts. You do not need to leave a blank centre.</p>
+<p class="small-note">Blue areas show the automatic photo positions. Keep these areas transparent in your PNG so photos and the original Frame design show through. Your uploaded decorations are layered above the selected Frame.</p>
 <p class="small-note" id="frameStatus">No custom frame uploaded for this event.</p></section>
 <label>Theme colour</label>
   <div class="presets" id="presets"></div>
@@ -2876,7 +2876,7 @@ $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload 
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
- if(!["image/png","image/jpeg"].includes(f.type)){toast("Please choose a PNG or JPG image.");return;}
+ if(f.type!=="image/png"){toast("Please choose a transparent PNG. JPG cannot keep a transparent photo area.");return;}
  if(f.size>8*1024*1024){toast("Please use a frame image under 8 MB.");return;}
  if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}
  try{
