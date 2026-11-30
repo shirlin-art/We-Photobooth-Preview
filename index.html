@@ -1600,7 +1600,8 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <p class="small-note">The logo goes on every collage (guests can move or delete it). Uploading needs the cloud album settings below, so guests' phones can load it.</p>
   <section style="margin:14px 0;padding:12px;border:1px solid #e5d8ca;border-radius:12px;background:#fffaf6">
 <h4>🖼️ Frame Designer · Upload frame</h4>
-<p class="small-note">Upload a transparent PNG frame overlay. Keep the centre/photo windows transparent so the original frame and automatically placed photos remain visible. Your decorations sit on top; the selected photo layout continues to work normally. Each Event keeps its own frame. Configure the Cloud album first so guests can load it.</p>
+<p class="small-note">Upload a frame for this Event. Choose Transparent PNG, or Green Screen to automatically remove a solid green photo area. Decorations remain on top and the app keeps its normal photo layouts. Each Event has its own frame.</p>
+<label>Frame type<select id="frameUploadMode"><option value="transparent">Transparent PNG</option><option value="green">Green Screen (PNG/JPG)</option></select></label>
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
 <div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
@@ -2872,26 +2873,31 @@ function showFrameUi(){
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
   renderFrameGuide();
 }
-$("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}$("#frameFile").click();};
+$("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
- if(f.type!=="image/png"){toast("Please choose a transparent PNG. JPG cannot keep a transparent photo area.");return;}
+ const mode=$("#frameUploadMode").value;if(mode==="transparent"&&f.type!=="image/png"){toast("Transparent mode requires a PNG file.");return;}if(mode==="green"&&!["image/png","image/jpeg"].includes(f.type)){toast("Green Screen mode accepts PNG or JPG.");return;}
  if(f.size>8*1024*1024){toast("Please use a frame image under 8 MB.");return;}
  if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}
  try{
-  toast("Preparing frame…");
+  toast(mode==="green"?"Removing green screen…":"Preparing frame…");
   const temp=URL.createObjectURL(f),im=new Image();im.src=temp;await im.decode();
   const k=Math.min(1,1200/im.naturalWidth,1800/im.naturalHeight);
   const w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
-  const c=mkCanvas(1200,1800),x=c.getContext("2d");
+  const c=mkCanvas(1200,1800),x=c.getContext("2d",{willReadFrequently:true});
   x.drawImage(im,(1200-w)/2,(1800-h)/2,w,h);URL.revokeObjectURL(temp);
+  if(mode==="green"){
+    const framePixels=x.getImageData(0,0,1200,1800),px=framePixels.data;
+    for(let p=0;p<px.length;p+=4){const r=px[p],g=px[p+1],b=px[p+2];const strength=Math.min(1,Math.max(0,(g-r-24)/72),Math.max(0,(g-b-18)/72),Math.max(0,(g-65)/130));if(strength>0){px[p+3]=Math.round(px[p+3]*(1-strength));px[p+1]=Math.round(g*(1-strength)+((r+b)/2)*strength);}}
+    x.putImageData(framePixels,0,0);
+  }
   const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not prepare image");
   const fd=new FormData();fd.append("file",blob,"photobooth-frame.png");fd.append("upload_preset",cfg.up);fd.append("tags","photobooth-frame");
   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
   const data=await response.json();if(!response.ok)throw new Error(data.error&&data.error.message||response.status);
   cfg.frameOverlay=data.secure_url;saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();
-  toast("Frame uploaded ✓ Save & update QR to share it with guests.");
+  toast((mode==="green"?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+"Save & update QR to share it with guests.");
  }catch(err){toast("Frame upload failed: "+String(err.message||err).slice(0,70));}
 };
 
