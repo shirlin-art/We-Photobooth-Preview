@@ -2586,6 +2586,12 @@ function renderTabs(){
       const g=document.createElement("div"); g.className="frames";
       FRAMES.filter(f=>f.cat===k).forEach(f=>{ const b=document.createElement("button"); b.className="framechip"+(f===state.frame?" on":""); b.append(frameThumb(f), f.name);
         b.onclick=()=>{ state.frame=f; const nf=f.fx||"none"; baseDirty=true; if(nf!==state.filter){ state.filter=nf; renderTabs(); applyPhotoFx(); } else { renderTabs(); redraw(); } }; g.append(b); });
+      if(k==="custom"){
+        const eventBg=document.createElement("div"); eventBg.className="framechip"; eventBg.style.cssText="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:2px solid "+(cfg.frameOverlay?"var(--rose)":"#e5d8ca")+";border-radius:12px;background:#fffaf6;min-width:110px;max-width:140px";
+        if(cfg.frameOverlay){const im=document.createElement("img");im.src=cfg.frameOverlay;im.alt="Current event background";im.style.cssText="width:72px;height:108px;object-fit:contain;border-radius:6px";eventBg.append(im);}
+        const title=document.createElement("strong");title.style.fontSize="12px";title.textContent=cfg.frameOverlay?"✓ This Event Background":"No Event Background";eventBg.append(title);
+        const note=document.createElement("span");note.className="small-note";note.style.textAlign="center";note.textContent=cfg.frameOverlay?"Used for this event only":"Upload one in Host Dashboard";eventBg.append(note);g.append(eventBg);
+      }
       body.append(g);
     });
   } else {
