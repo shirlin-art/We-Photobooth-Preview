@@ -1734,7 +1734,7 @@ function persistActiveEvent(){
 }
 function activateEvent(id){
   persistActiveEvent();const store=readEventStore(),rec=store.events.find(e=>e.id===id);if(!rec)return;
-  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});store.activeEventId=id;writeEventStore(store);
+  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});cfg.frameOverlay=(rec.config&&rec.config.frameOverlay)||"";store.activeEventId=id;writeEventStore(store);
   try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();openHost();toast("Event switched. Settings reloaded.");
 }
@@ -1744,7 +1744,7 @@ function createEvent(){
   const rec={id:makeEventId(),name:"New Event",config:fresh,createdAt:now,updatedAt:now};
   store.events.push(rec);store.activeEventId=rec.id;store.version=1;
   if(!writeEventStore(store)){toast("Could not create event. Check device storage.");return;}
-  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);
+  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";
   try{localStorage.setItem(ACTIVE_EVENT_KEY,rec.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();openHost();renderEventList();$("#eventSettings").open=true;toast("New event created. Add its details below.");
 }
