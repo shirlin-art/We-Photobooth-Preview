@@ -1424,6 +1424,14 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#333;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
   #toast.on{opacity:1}
 
+  .frame-preview-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:10px 0}
+  .frame-preview-tools label{font-size:12px!important;margin:0!important}
+  .frame-preview-tools select{width:100%;font:inherit;font-size:13px;padding:8px;border:1px solid #e5d8ca;border-radius:8px;margin-top:4px}
+  #frameGuideCanvas{display:block;width:min(240px,70%);height:auto;margin:10px auto;border:1px solid #d8cfc6;border-radius:5px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  .frame-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#6b5a52}
+  .frame-legend span{display:flex;align-items:center;gap:5px}
+  .frame-legend i{display:inline-block;width:12px;height:12px;border:2px solid #2787d8;border-radius:2px;background:rgba(39,135,216,.16)}
+  .frame-legend .safe-key{border:2px dashed #26966a;background:transparent}
   .event-manager{margin:10px 0;padding:12px;background:#faf4ec;border-radius:14px;text-align:left}
   .event-manager h4{margin:0 0 8px;font-size:15px}
   #eventList{display:grid;gap:8px}
@@ -1595,6 +1603,10 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
 <p class="small-note">Upload a full-page PNG/JPG. Transparent PNG is recommended. Configure the Cloud album first so guests can load the frame.</p>
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png,image/jpeg" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
+<div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
+<canvas id="frameGuideCanvas" width="240" height="360" aria-label="Frame and photo placement preview"></canvas>
+<div class="frame-legend"><span><i class="photo-key"></i> Photo area</span><span><i class="safe-key"></i> Safe margin</span></div>
+<p class="small-note">Blue outlines show where guest photos will appear. Keep names, logos and important decorations outside these areas. The preview uses the selected layout and uploaded frame.</p>
 <p class="small-note" id="frameStatus">No custom frame uploaded for this event.</p></section>
 <label>Theme colour</label>
   <div class="presets" id="presets"></div>
@@ -2805,10 +2817,39 @@ function applyEventLabels(){
 function showLogoUi(){ $("#logoPrev").hidden=!cfg.lg; if(cfg.lg) $("#logoPrev").src=cfg.lg; $("#logoClear").hidden=!cfg.lg; $("#logoBtn").textContent=cfg.lg?"⬆ Change logo":"⬆ Upload logo"; }
 $("#hEv").onchange=applyEventLabels;
 
+function renderFrameGuide(){
+  const canvas=$("#frameGuideCanvas"); if(!canvas) return;
+  const c=canvas.getContext("2d"), mode=$("#framePreviewMode").value||"4r";
+  const list=LAYOUTS.filter(L=>mode==="strip"?!!L.tile:!L.tile);
+  const sel=$("#framePreviewLayout");
+  const previous=sel.value;
+  sel.innerHTML="";
+  list.forEach(L=>{const o=document.createElement("option");o.value=L.id;o.textContent=L.name+" · "+L.sub;sel.append(o);});
+  if(list.some(L=>L.id===previous)) sel.value=previous;
+  else sel.value=mode==="strip"?"strip4x2":"grid4";
+  c.clearRect(0,0,canvas.width,canvas.height);
+  c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
+  if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){c.drawImage(frameOverlayImg,0,0,canvas.width,canvas.height);}
+  else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
+  const L=list.find(x=>x.id===sel.value)||list[0];
+  if(!L)return;
+  const slots=L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
+  const drawSlot=(slot,index,offset)=>{
+    const x=(slot.x+offset)*sx,y=slot.y*sy,w=slot.w*sx,h=slot.h*sy;
+    c.save();c.fillStyle="rgba(39,135,216,.16)";c.fillRect(x,y,w,h);
+    c.strokeStyle="#2787d8";c.lineWidth=2;c.strokeRect(x,y,w,h);
+    c.fillStyle="#1769aa";c.font="bold 12px Arial";c.textAlign="left";c.textBaseline="top";c.fillText("PHOTO "+(index+1),x+4,y+4);c.restore();
+  };
+  slots.forEach((slot,i)=>{drawSlot(slot,i,0);if(L.tile)drawSlot(slot,i,TW);});
+  c.save();c.strokeStyle="rgba(38,150,106,.9)";c.lineWidth=1.5;c.setLineDash([5,4]);c.strokeRect(8,8,canvas.width-16,canvas.height-16);c.restore();
+}
+$("#framePreviewMode").onchange=renderFrameGuide;
+$("#framePreviewLayout").onchange=renderFrameGuide;
 function showFrameUi(){
   const p=$("#framePreview"), st=$("#frameStatus");
   if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent="Custom frame saved for this event.";}
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
+  renderFrameGuide();
 }
 $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
