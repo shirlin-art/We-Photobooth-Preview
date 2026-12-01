@@ -1696,6 +1696,7 @@ const cfg = (()=>{
   eventStore.activeEventId=activeEventId;
   const o=Object.assign({},DEF,record.config||legacy);
   if(q.has("fo")) o.frameOverlay=q.get("fo");
+  if(q.has("fw")) o.frameWindow=q.get("fw");
   let any=false;
   for(const k of Object.keys(DEF)) if(q.has(k)){ o[k]=q.get(k); any=true; }
   if(!PAPERS[o.p]) o.p="4x6";
@@ -1734,17 +1735,17 @@ function persistActiveEvent(){
 }
 function activateEvent(id){
   persistActiveEvent();const store=readEventStore(),rec=store.events.find(e=>e.id===id);if(!rec)return;
-  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});cfg.frameOverlay=(rec.config&&rec.config.frameOverlay)||"";store.activeEventId=id;writeEventStore(store);
+  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});cfg.frameOverlay=(rec.config&&rec.config.frameOverlay)||"";cfg.frameWindow=(rec.config&&rec.config.frameWindow)||"";store.activeEventId=id;writeEventStore(store);
   try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();openHost();toast("Event switched. Settings reloaded.");
 }
 function createEvent(){
   persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
-  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:""});
+  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:"",frameOverlay:"",frameWindow:""});
   const rec={id:makeEventId(),name:"New Event",config:fresh,createdAt:now,updatedAt:now};
   store.events.push(rec);store.activeEventId=rec.id;store.version=1;
   if(!writeEventStore(store)){toast("Could not create event. Check device storage.");return;}
-  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";
+  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";cfg.frameWindow="";
   try{localStorage.setItem(ACTIVE_EVENT_KEY,rec.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();openHost();renderEventList();$("#eventSettings").open=true;toast("New event created. Add its details below.");
 }
@@ -2238,7 +2239,14 @@ function updateCamUI(){
 }
 function renderThumbs(){
   const box=$("#thumbs"); box.innerHTML=""; if(!state.layout) return;
-  state.layout.slots().forEach((s,i)=>{
+  let activeSlots=state.layout.slots();
+  if(state.layout.id==="square"&&cfg.frameWindow){
+    const win=cfg.frameWindow.split(",").map(Number);
+    if(win.length===4&&win.every(Number.isFinite)&&win[2]>0&&win[3]>0){
+      activeSlots=[{x:win[0]+2,y:win[1]+2,w:Math.max(1,win[2]-4),h:Math.max(1,win[3]-4)}];
+    }
+  }
+  activeSlots.forEach((s,i)=>{
     const d=document.createElement("div"); d.className="th"+(pending[0]===i?" cur":"");
     if(state.shots[i]){ const c=mkCanvas(96,96); coverDraw(c.getContext("2d"), state.shots[i],0,0,96,96); d.append(c); }
     box.append(d);
@@ -2794,7 +2802,7 @@ $("#shareBtn").onclick = async () => {
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 function guestUrl(hash){
   const q=new URLSearchParams(); Object.keys(DEF).forEach(k=>{ if(cfg[k]!==DEF[k] || "bgdc".includes(k)&&k.length===1) q.set(k,cfg[k]); });
-  if(activeEventId) q.set("event",activeEventId); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay);
+  if(activeEventId) q.set("event",activeEventId); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay); if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
   return location.origin+location.pathname+"?"+q.toString()+(hash||"");
 }
@@ -2863,7 +2871,7 @@ function showFrameUi(){
   renderFrameGuide();
 }
 $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
-$("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
+$("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
  const mode=$("#frameUploadMode").value;if(mode==="transparent"&&f.type!=="image/png"){toast("Transparent mode requires a PNG file.");return;}if(mode==="green"&&!["image/png","image/jpeg"].includes(f.type)){toast("Green Screen mode accepts PNG or JPG.");return;}
@@ -2878,9 +2886,15 @@ $("#frameFile").onchange=async e=>{
   x.drawImage(im,(1200-w)/2,(1800-h)/2,w,h);URL.revokeObjectURL(temp);
   if(mode==="green"){
     const framePixels=x.getImageData(0,0,1200,1800),px=framePixels.data;
+    let minX=1200,minY=1800,maxX=-1,maxY=-1;
+    for(let yy=0;yy<1800;yy++)for(let xx=0;xx<1200;xx++){
+      const p=(yy*1200+xx)*4,r=px[p],g=px[p+1],b=px[p+2];
+      if(g>90&&g>r*1.35&&g>b*1.25){if(xx<minX)minX=xx;if(xx>maxX)maxX=xx;if(yy<minY)minY=yy;if(yy>maxY)maxY=yy;}
+    }
+    cfg.frameWindow=maxX>=minX&&maxY>=minY?[minX,minY,maxX-minX+1,maxY-minY+1].join(","):"";
     for(let p=0;p<px.length;p+=4){const r=px[p],g=px[p+1],b=px[p+2];const strength=Math.min(1,Math.max(0,(g-r-24)/72),Math.max(0,(g-b-18)/72),Math.max(0,(g-65)/130));if(strength>0){px[p+3]=Math.round(px[p+3]*(1-strength));px[p+1]=Math.round(g*(1-strength)+((r+b)/2)*strength);}}
     x.putImageData(framePixels,0,0);
-  }
+  }else{cfg.frameWindow="";}
   const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not prepare image");
   const fd=new FormData();fd.append("file",blob,"photobooth-frame.png");fd.append("upload_preset",cfg.up);fd.append("tags","photobooth-frame");
   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
