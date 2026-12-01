@@ -1749,9 +1749,15 @@ function persistActiveEvent(){
 }
 function activateEvent(id){
   persistActiveEvent();const store=readEventStore(),rec=store.events.find(e=>e.id===id);if(!rec)return;
-  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});cfg.frameOverlay=(rec.config&&rec.config.frameOverlay)||"";cfg.frameWindow=(rec.config&&rec.config.frameWindow)||"";store.activeEventId=id;writeEventStore(store);
+  activeEventId=rec.id;Object.assign(cfg,DEF,rec.config||{});
+  cfg.frameOverlay=(rec.config&&rec.config.frameOverlay)||"";
+  cfg.frameWindow=(rec.config&&rec.config.frameWindow)||"";
+  cfg.frameScale=Number(rec.config&&rec.config.frameScale)||100;
+  cfg.frameX=Number(rec.config&&rec.config.frameX)||0;
+  cfg.frameY=Number(rec.config&&rec.config.frameY)||0;
+  store.activeEventId=id;writeEventStore(store);
   try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
-  activeCustomThemeId="";applyTheme();openHost();toast("Event switched. Settings reloaded.");
+  activeCustomThemeId="";applyTheme();showFrameUi();openHost();toast("Event switched. Settings reloaded.");
 }
 function createEvent(){
   persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
@@ -1803,12 +1809,23 @@ let W = 1200; const H = 1800, TW = 600; let TILE = false;
 let logoImg = null;
 let frameOverlayImg=null, frameOverlayLoaded="";
 function loadFrameOverlay(){
-  frameOverlayImg=null; frameOverlayLoaded=cfg.frameOverlay||"";
-  if(!frameOverlayLoaded)return;
+  const requestedUrl=cfg.frameOverlay||"";
+  frameOverlayImg=null;
+  frameOverlayLoaded=requestedUrl;
+  baseDirty=true;
+  if(!requestedUrl){try{redraw();}catch(e){}return;}
   const im=new Image(); im.crossOrigin="anonymous";
-  im.onload=()=>{frameOverlayImg=im;baseDirty=true;try{redraw();}catch(e){}};
-  im.onerror=()=>toast("Custom frame could not be loaded.");
-  im.src=frameOverlayLoaded;
+  im.onload=()=>{
+    // Ignore late image loads from an Event that is no longer active.
+    if(cfg.frameOverlay!==requestedUrl||frameOverlayLoaded!==requestedUrl)return;
+    frameOverlayImg=im;baseDirty=true;
+    showFrameUi();
+    try{redraw();}catch(e){}
+  };
+  im.onerror=()=>{
+    if(cfg.frameOverlay===requestedUrl&&frameOverlayLoaded===requestedUrl)toast("Custom frame could not be loaded.");
+  };
+  im.src=requestedUrl;
 }
 
 const logoOK = () => !!(logoImg && logoImg.naturalWidth);
