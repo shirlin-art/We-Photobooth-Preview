@@ -1427,6 +1427,11 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   .frame-preview-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;margin:10px 0}
   .frame-preview-tools label{font-size:12px!important;margin:0!important}
   .frame-preview-tools select{width:100%;font:inherit;font-size:13px;padding:8px;border:1px solid #e5d8ca;border-radius:8px;margin-top:4px}
+  .frame-adjust-tools{display:grid;gap:8px;text-align:left;margin:10px 0;padding:10px;background:#fff;border:1px solid #e5d8ca;border-radius:10px}
+  .frame-adjust-tools label{font-size:12px!important;margin:0!important}
+  .frame-adjust-tools strong{float:right;color:#8b5d55;font-variant-numeric:tabular-nums}
+  .frame-adjust-tools input{display:block;width:100%;margin:6px 0 0;accent-color:var(--rose)}
+  .frame-adjust-tools button{justify-self:start}
   #frameGuideCanvas{display:block;width:min(240px,70%);height:auto;margin:10px auto;border:1px solid #d8cfc6;border-radius:5px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
   .frame-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#6b5a52}
   .frame-legend span{display:flex;align-items:center;gap:5px}
@@ -1605,6 +1610,12 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
 <div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
+<div class="frame-adjust-tools">
+ <label>Frame size <strong id="frameScaleValue">100%</strong><input id="frameScale" type="range" min="70" max="130" step="1" value="100"></label>
+ <label>Horizontal position <strong id="frameXValue">0 px</strong><input id="frameX" type="range" min="-200" max="200" step="5" value="0"></label>
+ <label>Vertical position <strong id="frameYValue">0 px</strong><input id="frameY" type="range" min="-200" max="200" step="5" value="0"></label>
+ <button class="btn alt small" id="frameReset" type="button">Reset frame position</button>
+</div>
 <canvas id="frameGuideCanvas" width="240" height="360" aria-label="Frame and photo placement preview"></canvas>
 <div class="frame-legend"><span><i class="photo-key"></i> Photo area</span><span><i class="safe-key"></i> Safe margin</span></div>
 <p class="small-note">Blue areas show the automatic photo positions. Keep these areas transparent in your PNG so photos and the original Frame design show through. Your uploaded decorations are layered above the selected Frame.</p>
@@ -2393,9 +2404,38 @@ function drawBase(){
   /* Correct layer order: draw the photo/layout first, then the uploaded frame overlay.
      Transparent/green-keyed areas reveal the photos; decorative elements stay above them. */
   if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
-    bc.drawImage(frameOverlayImg,0,0,1200,H);
+    drawFrameOverlay(bc,1200,H);
   }
 }
+function drawFrameOverlay(ctx,width,height){
+  const scale=Math.max(.7,Math.min(1.3,(Number(cfg.frameScale)||100)/100));
+  const dx=(Number(cfg.frameX)||0)*width/1200, dy=(Number(cfg.frameY)||0)*height/1800;
+  ctx.save();
+  ctx.translate(width/2+dx,height/2+dy);
+  ctx.scale(scale,scale);
+  ctx.drawImage(frameOverlayImg,-width/2,-height/2,width,height);
+  ctx.restore();
+}
+function updateFrameAdjustUi(){
+  const scale=Number(cfg.frameScale)||100,x=Number(cfg.frameX)||0,y=Number(cfg.frameY)||0;
+  $("#frameScale").value=scale;$("#frameX").value=x;$("#frameY").value=y;
+  $("#frameScaleValue").textContent=scale+"%";$("#frameXValue").textContent=x+" px";$("#frameYValue").textContent=y+" px";
+}
+function bindFrameAdjust(id,key){
+  $(id).oninput=()=>{
+    cfg[key]=Number($(id).value);
+    updateFrameAdjustUi();saveCfg();renderFrameGuide();baseDirty=true;
+    try{redraw();}catch(e){}
+  };
+}
+bindFrameAdjust("#frameScale","frameScale");
+bindFrameAdjust("#frameX","frameX");
+bindFrameAdjust("#frameY","frameY");
+$("#frameReset").onclick=()=>{
+  cfg.frameScale=100;cfg.frameX=0;cfg.frameY=0;
+  updateFrameAdjustUi();saveCfg();renderFrameGuide();baseDirty=true;
+  try{redraw();}catch(e){}
+};
 function drawSheet(c){
   const f=state.frame, dk=f.deco;
   c.clearRect(0,0,W,H);
@@ -2848,7 +2888,7 @@ function renderFrameGuide(){
   else sel.value=mode==="strip"?"strip4x2":"grid4";
   c.clearRect(0,0,canvas.width,canvas.height);
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
-  if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){c.drawImage(frameOverlayImg,0,0,canvas.width,canvas.height);}
+  if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
   else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
@@ -2868,6 +2908,7 @@ function showFrameUi(){
   const p=$("#framePreview"), st=$("#frameStatus");
   if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent="Custom frame saved for this event.";}
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
+  updateFrameAdjustUi();
   renderFrameGuide();
 }
 $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
