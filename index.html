@@ -1708,6 +1708,9 @@ const cfg = (()=>{
   const o=Object.assign({},DEF,record.config||legacy);
   if(q.has("fo")) o.frameOverlay=q.get("fo");
   if(q.has("fw")) o.frameWindow=q.get("fw");
+  if(q.has("fs")) o.frameScale=Number(q.get("fs"))||100;
+  if(q.has("fx")) o.frameX=Number(q.get("fx"))||0;
+  if(q.has("fy")) o.frameY=Number(q.get("fy"))||0;
   let any=false;
   for(const k of Object.keys(DEF)) if(q.has(k)){ o[k]=q.get(k); any=true; }
   if(!PAPERS[o.p]) o.p="4x6";
@@ -2843,6 +2846,9 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".m
 function guestUrl(hash){
   const q=new URLSearchParams(); Object.keys(DEF).forEach(k=>{ if(cfg[k]!==DEF[k] || "bgdc".includes(k)&&k.length===1) q.set(k,cfg[k]); });
   if(activeEventId) q.set("event",activeEventId); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay); if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
+  if(cfg.frameScale&&Number(cfg.frameScale)!==100) q.set("fs",String(cfg.frameScale));
+  if(cfg.frameX&&Number(cfg.frameX)!==0) q.set("fx",String(cfg.frameX));
+  if(cfg.frameY&&Number(cfg.frameY)!==0) q.set("fy",String(cfg.frameY));
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
   return location.origin+location.pathname+"?"+q.toString()+(hash||"");
 }
