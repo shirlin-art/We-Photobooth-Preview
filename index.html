@@ -1432,7 +1432,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   .frame-adjust-tools strong{float:right;color:#8b5d55;font-variant-numeric:tabular-nums}
   .frame-adjust-tools input{display:block;width:100%;margin:6px 0 0;accent-color:var(--rose)}
   .frame-adjust-tools button{justify-self:start}
-  #frameGuideCanvas{display:block;position:sticky;top:6px;z-index:6;width:min(180px,52%);height:auto;margin:6px auto 10px;padding:5px;border:1px solid #d8cfc6;border-radius:8px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.16);touch-action:none;cursor:crosshair}
+  #frameGuideCanvas{display:block;position:sticky;top:6px;z-index:6;width:min(300px,92%);height:auto;margin:6px auto 10px;padding:5px;border:1px solid #d8cfc6;border-radius:8px;background:#fff;box-shadow:0 3px 12px rgba(0,0,0,.16);touch-action:none;cursor:crosshair}
   .frame-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#6b5a52}
   .frame-legend span{display:flex;align-items:center;gap:5px}
   .frame-legend i{display:inline-block;width:12px;height:12px;border:2px solid #2787d8;border-radius:2px;background:rgba(39,135,216,.16)}
@@ -2529,14 +2529,14 @@ function frameElementBox(ctx,el){const m=frameElementMetrics(ctx,el);return{x:Nu
 function drawFrameSelection(ctx){
   const el=(cfg.frameElements||[])[selectedFrameElement];if(!el)return;const b=frameElementBox(ctx,el);
   ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);ctx.strokeStyle="#1687e8";ctx.lineWidth=5;ctx.setLineDash([12,8]);ctx.strokeRect(-b.w/2,-b.h/2,b.w,b.h);ctx.setLineDash([]);
-  ctx.fillStyle="#1687e8";ctx.fillRect(b.w/2-12,b.h/2-12,24,24);ctx.beginPath();ctx.arc(0,-b.h/2-34,13,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(0,-b.h/2);ctx.lineTo(0,-b.h/2-34);ctx.stroke();ctx.restore();
+  ctx.fillStyle="#1687e8";ctx.fillRect(b.w/2-54,b.h/2-54,108,108);ctx.beginPath();ctx.arc(0,-b.h/2-92,54,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(0,-b.h/2);ctx.lineTo(0,-b.h/2-92);ctx.stroke();ctx.restore();
 }
 function frameEditorPointerDown(e){
   const canvas=$("#frameGuideCanvas"),p=frameCanvasPoint(e),ctx=canvas.getContext("2d"),els=cfg.frameElements||[];let hit=-1,mode="move";
   const chosen=els[selectedFrameElement];
   if(chosen){const b=frameElementBox(ctx,chosen),dx=p.x-b.x,dy=p.y-b.y,ca=Math.cos(-b.angle),sa=Math.sin(-b.angle),lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;
-    if(Math.hypot(lx-b.w/2,ly-b.h/2)<42){hit=selectedFrameElement;mode="resize";}
-    else if(Math.hypot(lx,ly+b.h/2+34)<34){hit=selectedFrameElement;mode="rotate";}
+    if(Math.hypot(lx-b.w/2,ly-b.h/2)<100){hit=selectedFrameElement;mode="resize";}
+    else if(Math.hypot(lx,ly+b.h/2+92)<100){hit=selectedFrameElement;mode="rotate";}
   }
   if(hit<0){for(let i=els.length-1;i>=0;i--){const b=frameElementBox(ctx,els[i]),dx=p.x-b.x,dy=p.y-b.y,ca=Math.cos(-b.angle),sa=Math.sin(-b.angle),lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;if(Math.abs(lx)<b.w/2+12&&Math.abs(ly)<b.h/2+12){hit=i;break;}}}
   if(hit<0){selectedFrameElement=-1;refreshFrameElementUi();renderFrameGuide();return;}
