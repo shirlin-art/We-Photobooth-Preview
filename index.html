@@ -1766,6 +1766,7 @@ function activateEvent(id){
   cfg.frameScale=Number(rec.config&&rec.config.frameScale)||100;
   cfg.frameX=Number(rec.config&&rec.config.frameX)||0;
   cfg.frameY=Number(rec.config&&rec.config.frameY)||0;
+  cfg.frameElements=Array.isArray(rec.config&&rec.config.frameElements)?rec.config.frameElements:[];
   store.activeEventId=id;writeEventStore(store);
   try{localStorage.setItem(ACTIVE_EVENT_KEY,id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();showFrameUi();openHost();toast("Event switched. Settings reloaded.");
@@ -2973,6 +2974,7 @@ function renderFrameGuide(){
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
   if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
   else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
+  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
   const slots=L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
