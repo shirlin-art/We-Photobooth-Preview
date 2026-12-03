@@ -3020,7 +3020,7 @@ function renderFrameGuide(){
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
   if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
   else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
-  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);drawFrameSelection(c);c.restore();
+  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
   const slots=L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
@@ -3031,6 +3031,7 @@ function renderFrameGuide(){
     c.fillStyle="#1769aa";c.font="bold 12px Arial";c.textAlign="left";c.textBaseline="top";c.fillText("PHOTO "+(index+1),x+4,y+4);c.restore();
   };
   slots.forEach((slot,i)=>{drawSlot(slot,i,0);if(L.tile)drawSlot(slot,i,TW);});
+  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameSelection(c);c.restore();
   c.save();c.strokeStyle="rgba(38,150,106,.9)";c.lineWidth=1.5;c.setLineDash([5,4]);c.strokeRect(8,8,canvas.width-16,canvas.height-16);c.restore();
 }
 $("#framePreviewMode").onchange=renderFrameGuide;
