@@ -1619,7 +1619,17 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
 <canvas id="frameGuideCanvas" width="240" height="360" aria-label="Frame and photo placement preview"></canvas>
 <div class="frame-legend"><span><i class="photo-key"></i> Photo area</span><span><i class="safe-key"></i> Safe margin</span></div>
 <p class="small-note">Blue areas show the automatic photo positions. Keep these areas transparent in your PNG so photos and the original Frame design show through. Your uploaded decorations are layered above the selected Frame.</p>
-<p class="small-note" id="frameStatus">No custom frame uploaded for this event.</p></section>
+<p class="small-note" id="frameStatus">No custom frame uploaded for this event.</p>
+<div class="frame-editor" style="margin-top:12px;padding-top:12px;border-top:1px solid #eadfd4">
+ <h4>✏️ Add text &amp; decorations</h4>
+ <p class="small-note">Add event text or emoji decorations on top of your frame. These items are saved separately for each Event.</p>
+ <div class="btnrow"><button class="btn alt small" id="frameAddText" type="button">＋ Add text</button><button class="btn alt small" id="frameAddEmoji" type="button">＋ Add emoji</button></div>
+ <label>Select element<select id="frameElementSelect"><option value="">No elements yet</option></select></label>
+ <label>Text / emoji<input id="frameElementText" type="text" maxlength="60" placeholder="Your message or decoration"></label>
+ <div class="frame-preview-tools"><label>Text colour<input id="frameElementColor" type="color" value="#ffffff"></label><label>Text size <strong id="frameElementSizeValue">64 px</strong><input id="frameElementSize" type="range" min="20" max="180" step="2" value="64"></label></div>
+ <div class="frame-preview-tools"><label>Horizontal position <strong id="frameElementXValue">600</strong><input id="frameElementX" type="range" min="0" max="1200" step="10" value="600"></label><label>Vertical position <strong id="frameElementYValue">900</strong><input id="frameElementY" type="range" min="0" max="1800" step="10" value="900"></label></div>
+ <div class="btnrow"><button class="btn alt small" id="frameElementDelete" type="button">Delete selected</button></div>
+</div></section>
 <label>Theme colour</label>
   <div class="presets" id="presets"></div>
   <input id="hC" type="color" style="width:100%;height:42px;border:2px solid #e5d8ca;border-radius:10px;padding:2px;background:#fff">
@@ -1711,6 +1721,7 @@ const cfg = (()=>{
   if(q.has("fs")) o.frameScale=Number(q.get("fs"))||100;
   if(q.has("fx")) o.frameX=Number(q.get("fx"))||0;
   if(q.has("fy")) o.frameY=Number(q.get("fy"))||0;
+  if(q.has("fe")){try{const els=JSON.parse(q.get("fe"));if(Array.isArray(els))o.frameElements=els.slice(0,20);}catch(e){}}
   let any=false;
   for(const k of Object.keys(DEF)) if(q.has(k)){ o[k]=q.get(k); any=true; }
   if(!PAPERS[o.p]) o.p="4x6";
@@ -1761,11 +1772,11 @@ function activateEvent(id){
 }
 function createEvent(){
   persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
-  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:"",frameOverlay:"",frameWindow:""});
+  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:"",frameOverlay:"",frameWindow:"",frameElements:[]});
   const rec={id:makeEventId(),name:"New Event",config:fresh,createdAt:now,updatedAt:now};
   store.events.push(rec);store.activeEventId=rec.id;store.version=1;
   if(!writeEventStore(store)){toast("Could not create event. Check device storage.");return;}
-  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";cfg.frameWindow="";
+  activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";cfg.frameWindow="";cfg.frameElements=[];
   try{localStorage.setItem(ACTIVE_EVENT_KEY,rec.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
   activeCustomThemeId="";applyTheme();openHost();renderEventList();$("#eventSettings").open=true;toast("New event created. Add its details below.");
 }
@@ -2426,6 +2437,7 @@ function drawBase(){
   if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
+  drawFrameElements(bc);
 }
 function drawFrameOverlay(ctx,width,height){
   const scale=Math.max(.7,Math.min(1.3,(Number(cfg.frameScale)||100)/100));
@@ -2435,6 +2447,19 @@ function drawFrameOverlay(ctx,width,height){
   ctx.scale(scale,scale);
   ctx.drawImage(frameOverlayImg,-width/2,-height/2,width,height);
   ctx.restore();
+}
+function drawFrameElements(ctx){
+  const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
+  els.slice(0,20).forEach(el=>{
+    if(!el||typeof el.text!=="string")return;
+    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+    const size=Math.max(20,Math.min(180,Number(el.size)||64));
+    ctx.font="700 "+size+"px Quicksand, sans-serif";
+    ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
+    ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;
+    ctx.fillText(el.text.slice(0,60),Math.max(0,Math.min(1200,Number(el.x)||600)),Math.max(0,Math.min(1800,Number(el.y)||900)),1100);
+    ctx.restore();
+  });
 }
 function updateFrameAdjustUi(){
   const scale=Number(cfg.frameScale)||100,x=Number(cfg.frameX)||0,y=Number(cfg.frameY)||0;
@@ -2451,6 +2476,40 @@ function bindFrameAdjust(id,key){
 bindFrameAdjust("#frameScale","frameScale");
 bindFrameAdjust("#frameX","frameX");
 bindFrameAdjust("#frameY","frameY");
+function refreshFrameElementUi(){
+  const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
+  const sel=$("#frameElementSelect"),prev=sel.value;sel.innerHTML="";
+  if(!els.length){const o=document.createElement("option");o.value="";o.textContent="No elements yet";sel.append(o);}
+  els.forEach((el,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(el.text||"Element "+(i+1)).slice(0,24);sel.append(o);});
+  if(els.length){const idx=prev!==""&&Number(prev)<els.length?Number(prev):0;sel.value=String(idx);loadFrameElementForm(idx);}else loadFrameElementForm(-1);
+}
+function loadFrameElementForm(index){
+  const el=(cfg.frameElements||[])[index];
+  $("#frameElementText").value=el?el.text:"";$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
+  $("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();
+}
+function updateFrameElementLabels(){
+  $("#frameElementSizeValue").textContent=$("#frameElementSize").value+" px";$("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;
+}
+function saveFrameElements(){
+  const idx=Number($("#frameElementSelect").value),el=(cfg.frameElements||[])[idx];
+  if(el){el.text=$("#frameElementText").value.slice(0,60);el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
+  updateFrameElementLabels();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
+}
+function addFrameElement(text){
+  cfg.frameElements=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
+  if(cfg.frameElements.length>=20){toast("You can add up to 20 elements.");return;}
+  cfg.frameElements.push({text:text||"Your text",x:600,y:900,size:64,color:"#ffffff"});
+  refreshFrameElementUi();$("#frameElementSelect").value=String(cfg.frameElements.length-1);loadFrameElementForm(cfg.frameElements.length-1);saveFrameElements();
+}
+$("#frameAddText").onclick=()=>addFrameElement("Your text");
+$("#frameAddEmoji").onclick=()=>addFrameElement("✨");
+$("#frameElementSelect").onchange=()=>loadFrameElementForm(Number($("#frameElementSelect").value));
+["#frameElementText","#frameElementColor","#frameElementSize","#frameElementX","#frameElementY"].forEach(id=>$(id).oninput=saveFrameElements);
+$("#frameElementDelete").onclick=()=>{
+  const idx=Number($("#frameElementSelect").value);if(!Number.isInteger(idx)||!cfg.frameElements||!cfg.frameElements[idx])return;
+  cfg.frameElements.splice(idx,1);refreshFrameElementUi();saveCfg();baseDirty=true;try{redraw();}catch(e){}
+};
 $("#frameReset").onclick=()=>{
   cfg.frameScale=100;cfg.frameX=0;cfg.frameY=0;
   updateFrameAdjustUi();saveCfg();renderFrameGuide();baseDirty=true;
@@ -2866,6 +2925,7 @@ function guestUrl(hash){
   if(cfg.frameScale&&Number(cfg.frameScale)!==100) q.set("fs",String(cfg.frameScale));
   if(cfg.frameX&&Number(cfg.frameX)!==0) q.set("fx",String(cfg.frameX));
   if(cfg.frameY&&Number(cfg.frameY)!==0) q.set("fy",String(cfg.frameY));
+  if(Array.isArray(cfg.frameElements)&&cfg.frameElements.length) q.set("fe",JSON.stringify(cfg.frameElements.slice(0,20)));
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
   return location.origin+location.pathname+"?"+q.toString()+(hash||"");
 }
@@ -2932,6 +2992,7 @@ function showFrameUi(){
   if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent="Custom frame saved for this event.";}
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
   updateFrameAdjustUi();
+  refreshFrameElementUi();
   renderFrameGuide();
 }
 $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
