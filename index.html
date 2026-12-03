@@ -1432,7 +1432,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   .frame-adjust-tools strong{float:right;color:#8b5d55;font-variant-numeric:tabular-nums}
   .frame-adjust-tools input{display:block;width:100%;margin:6px 0 0;accent-color:var(--rose)}
   .frame-adjust-tools button{justify-self:start}
-  #frameGuideCanvas{display:block;width:min(240px,70%);height:auto;margin:10px auto;border:1px solid #d8cfc6;border-radius:5px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+  #frameGuideCanvas{display:block;width:min(240px,70%);height:auto;margin:10px auto;border:1px solid #d8cfc6;border-radius:5px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.08);touch-action:none;cursor:crosshair}
   .frame-legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;font-size:11px;color:#6b5a52}
   .frame-legend span{display:flex;align-items:center;gap:5px}
   .frame-legend i{display:inline-block;width:12px;height:12px;border:2px solid #2787d8;border-radius:2px;background:rgba(39,135,216,.16)}
@@ -1628,7 +1628,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  <label>Text / emoji<input id="frameElementText" type="text" maxlength="60" placeholder="Your message or decoration"></label>
  <div class="frame-preview-tools"><label>Text colour<input id="frameElementColor" type="color" value="#ffffff"></label><label>Text size <strong id="frameElementSizeValue">64 px</strong><input id="frameElementSize" type="range" min="20" max="180" step="2" value="64"></label></div>
  <div class="frame-preview-tools"><label>Horizontal position <strong id="frameElementXValue">600</strong><input id="frameElementX" type="range" min="0" max="1200" step="10" value="600"></label><label>Vertical position <strong id="frameElementYValue">900</strong><input id="frameElementY" type="range" min="0" max="1800" step="10" value="900"></label></div>
- <div class="btnrow"><button class="btn alt small" id="frameElementDelete" type="button">Delete selected</button></div>
+ <div class="btnrow"><button class="btn alt small" id="frameElementDelete" type="button">Delete</button><button class="btn alt small" id="frameElementBack" type="button">Send backward</button><button class="btn alt small" id="frameElementForward" type="button">Bring forward</button></div><p class="small-note">Drag an item to move it. Drag the lower-right handle to resize, or the round handle above it to rotate. Changes are saved to this event.</p>
 </div></section>
 <label>Theme colour</label>
   <div class="presets" id="presets"></div>
@@ -2449,17 +2449,23 @@ function drawFrameOverlay(ctx,width,height){
   ctx.drawImage(frameOverlayImg,-width/2,-height/2,width,height);
   ctx.restore();
 }
+function frameElementMetrics(ctx,el){
+  const size=Math.max(20,Math.min(180,Number(el.size)||64));
+  ctx.save();ctx.font="700 "+size+"px Quicksand, sans-serif";
+  const width=Math.max(size,Math.min(1100,ctx.measureText(String(el.text||"")).width));
+  ctx.restore();return {size,width,height:size*1.2};
+}
 function drawFrameElements(ctx){
   const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
   els.slice(0,20).forEach(el=>{
     if(!el||typeof el.text!=="string")return;
-    ctx.save();ctx.textAlign="center";ctx.textBaseline="middle";
+    const x=Number(el.x)||600,y=Number(el.y)||900,angle=Number(el.rotation)||0;
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.textAlign="center";ctx.textBaseline="middle";
     const size=Math.max(20,Math.min(180,Number(el.size)||64));
     ctx.font="700 "+size+"px Quicksand, sans-serif";
     ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
     ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;
-    ctx.fillText(el.text.slice(0,60),Math.max(0,Math.min(1200,Number(el.x)||600)),Math.max(0,Math.min(1800,Number(el.y)||900)),1100);
-    ctx.restore();
+    ctx.fillText(el.text.slice(0,60),0,0,1100);ctx.restore();
   });
 }
 function updateFrameAdjustUi(){
@@ -2477,40 +2483,80 @@ function bindFrameAdjust(id,key){
 bindFrameAdjust("#frameScale","frameScale");
 bindFrameAdjust("#frameX","frameX");
 bindFrameAdjust("#frameY","frameY");
+let selectedFrameElement=-1,framePointerMode="",framePointerStart=null;
 function refreshFrameElementUi(){
   const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
   const sel=$("#frameElementSelect"),prev=sel.value;sel.innerHTML="";
   if(!els.length){const o=document.createElement("option");o.value="";o.textContent="No elements yet";sel.append(o);}
   els.forEach((el,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(el.text||"Element "+(i+1)).slice(0,24);sel.append(o);});
-  if(els.length){const idx=prev!==""&&Number(prev)<els.length?Number(prev):0;sel.value=String(idx);loadFrameElementForm(idx);}else loadFrameElementForm(-1);
+  if(els.length){const idx=prev!==""&&Number(prev)<els.length?Number(prev):Math.max(0,selectedFrameElement);selectedFrameElement=idx;sel.value=String(idx);loadFrameElementForm(idx);}else{selectedFrameElement=-1;loadFrameElementForm(-1);}
 }
 function loadFrameElementForm(index){
-  const el=(cfg.frameElements||[])[index];
+  selectedFrameElement=index;const el=(cfg.frameElements||[])[index];
   $("#frameElementText").value=el?el.text:"";$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
-  $("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();
+  $("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();renderFrameGuide();
 }
 function updateFrameElementLabels(){
   $("#frameElementSizeValue").textContent=$("#frameElementSize").value+" px";$("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;
 }
 function saveFrameElements(){
-  const idx=Number($("#frameElementSelect").value),el=(cfg.frameElements||[])[idx];
+  const el=(cfg.frameElements||[])[selectedFrameElement];
   if(el){el.text=$("#frameElementText").value.slice(0,60);el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
   updateFrameElementLabels();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
 }
 function addFrameElement(text){
   cfg.frameElements=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
   if(cfg.frameElements.length>=20){toast("You can add up to 20 elements.");return;}
-  cfg.frameElements.push({text:text||"Your text",x:600,y:900,size:64,color:"#ffffff"});
-  refreshFrameElementUi();$("#frameElementSelect").value=String(cfg.frameElements.length-1);loadFrameElementForm(cfg.frameElements.length-1);saveFrameElements();
+  cfg.frameElements.push({text:text||"Your text",x:600,y:900,size:64,color:"#ffffff",rotation:0});
+  selectedFrameElement=cfg.frameElements.length-1;refreshFrameElementUi();$("#frameElementSelect").value=String(selectedFrameElement);loadFrameElementForm(selectedFrameElement);saveFrameElements();
+}
+function reorderFrameElement(direction){
+  const els=cfg.frameElements||[],i=selectedFrameElement,j=i+direction;if(i<0||j<0||j>=els.length)return;
+  [els[i],els[j]]=[els[j],els[i]];selectedFrameElement=j;refreshFrameElementUi();$("#frameElementSelect").value=String(j);saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
 }
 $("#frameAddText").onclick=()=>addFrameElement("Your text");
 $("#frameAddEmoji").onclick=()=>addFrameElement("✨");
 $("#frameElementSelect").onchange=()=>loadFrameElementForm(Number($("#frameElementSelect").value));
 ["#frameElementText","#frameElementColor","#frameElementSize","#frameElementX","#frameElementY"].forEach(id=>$(id).oninput=saveFrameElements);
 $("#frameElementDelete").onclick=()=>{
-  const idx=Number($("#frameElementSelect").value);if(!Number.isInteger(idx)||!cfg.frameElements||!cfg.frameElements[idx])return;
-  cfg.frameElements.splice(idx,1);refreshFrameElementUi();saveCfg();baseDirty=true;try{redraw();}catch(e){}
+  const idx=selectedFrameElement;if(!Number.isInteger(idx)||!cfg.frameElements||!cfg.frameElements[idx])return;
+  cfg.frameElements.splice(idx,1);selectedFrameElement=Math.min(idx,cfg.frameElements.length-1);refreshFrameElementUi();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
 };
+$("#frameElementBack").onclick=()=>reorderFrameElement(-1);
+$("#frameElementForward").onclick=()=>reorderFrameElement(1);
+function frameCanvasPoint(e){const r=$("#frameGuideCanvas").getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1200,y:(e.clientY-r.top)/r.height*1800};}
+function frameElementBox(ctx,el){const m=frameElementMetrics(ctx,el);return{x:Number(el.x)||600,y:Number(el.y)||900,w:m.width+18,h:m.height+18,angle:Number(el.rotation)||0};}
+function drawFrameSelection(ctx){
+  const el=(cfg.frameElements||[])[selectedFrameElement];if(!el)return;const b=frameElementBox(ctx,el);
+  ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.angle);ctx.strokeStyle="#1687e8";ctx.lineWidth=5;ctx.setLineDash([12,8]);ctx.strokeRect(-b.w/2,-b.h/2,b.w,b.h);ctx.setLineDash([]);
+  ctx.fillStyle="#1687e8";ctx.fillRect(b.w/2-12,b.h/2-12,24,24);ctx.beginPath();ctx.arc(0,-b.h/2-34,13,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.moveTo(0,-b.h/2);ctx.lineTo(0,-b.h/2-34);ctx.stroke();ctx.restore();
+}
+function frameEditorPointerDown(e){
+  const canvas=$("#frameGuideCanvas"),p=frameCanvasPoint(e),ctx=canvas.getContext("2d"),els=cfg.frameElements||[];let hit=-1,mode="move";
+  const chosen=els[selectedFrameElement];
+  if(chosen){const b=frameElementBox(ctx,chosen),dx=p.x-b.x,dy=p.y-b.y,ca=Math.cos(-b.angle),sa=Math.sin(-b.angle),lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;
+    if(Math.hypot(lx-b.w/2,ly-b.h/2)<42){hit=selectedFrameElement;mode="resize";}
+    else if(Math.hypot(lx,ly+b.h/2+34)<34){hit=selectedFrameElement;mode="rotate";}
+  }
+  if(hit<0){for(let i=els.length-1;i>=0;i--){const b=frameElementBox(ctx,els[i]),dx=p.x-b.x,dy=p.y-b.y,ca=Math.cos(-b.angle),sa=Math.sin(-b.angle),lx=dx*ca-dy*sa,ly=dx*sa+dy*ca;if(Math.abs(lx)<b.w/2+12&&Math.abs(ly)<b.h/2+12){hit=i;break;}}}
+  if(hit<0){selectedFrameElement=-1;refreshFrameElementUi();renderFrameGuide();return;}
+  selectedFrameElement=hit;$("#frameElementSelect").value=String(hit);loadFrameElementForm(hit);
+  framePointerMode=mode;framePointerStart={point:p,x:Number(els[hit].x)||600,y:Number(els[hit].y)||900,size:Number(els[hit].size)||64,rotation:Number(els[hit].rotation)||0};
+  canvas.setPointerCapture(e.pointerId);e.preventDefault();
+}
+function frameEditorPointerMove(e){
+  if(!framePointerMode||!framePointerStart)return;const p=frameCanvasPoint(e),el=(cfg.frameElements||[])[selectedFrameElement];if(!el)return;
+  const dx=p.x-framePointerStart.point.x,dy=p.y-framePointerStart.point.y;
+  if(framePointerMode==="move"){el.x=Math.max(0,Math.min(1200,framePointerStart.x+dx));el.y=Math.max(0,Math.min(1800,framePointerStart.y+dy));}
+  else if(framePointerMode==="resize"){el.size=Math.max(20,Math.min(180,framePointerStart.size+dx*.18-dy*.08));}
+  else if(framePointerMode==="rotate"){el.rotation=framePointerStart.rotation+Math.atan2(dy,dx);}
+  $("#frameElementSize").value=Math.round(el.size);$("#frameElementX").value=Math.round(el.x);$("#frameElementY").value=Math.round(el.y);updateFrameElementLabels();renderFrameGuide();
+}
+function frameEditorPointerUp(){if(!framePointerMode)return;framePointerMode="";framePointerStart=null;saveCfg();baseDirty=true;try{redraw();}catch(e){}}
+$("#frameGuideCanvas").addEventListener("pointerdown",frameEditorPointerDown);
+$("#frameGuideCanvas").addEventListener("pointermove",frameEditorPointerMove);
+$("#frameGuideCanvas").addEventListener("pointerup",frameEditorPointerUp);
+$("#frameGuideCanvas").addEventListener("pointercancel",frameEditorPointerUp);
 $("#frameReset").onclick=()=>{
   cfg.frameScale=100;cfg.frameX=0;cfg.frameY=0;
   updateFrameAdjustUi();saveCfg();renderFrameGuide();baseDirty=true;
@@ -2974,7 +3020,7 @@ function renderFrameGuide(){
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
   if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
   else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
-  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);c.restore();
+  c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);drawFrameSelection(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
   const slots=L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
