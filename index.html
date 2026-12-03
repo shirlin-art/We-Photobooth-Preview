@@ -1624,6 +1624,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  <h4>✏️ Add text &amp; decorations</h4>
  <p class="small-note">Add event text or emoji decorations on top of your frame. These items are saved separately for each Event.</p>
  <div class="btnrow"><button class="btn alt small" id="frameAddText" type="button">＋ Add text</button><button class="btn alt small" id="frameAddEmoji" type="button">＋ Add emoji</button></div>
+  <div class="btnrow"><button class="btn alt small" id="frameAddImage" type="button">⬆ Add image / sticker</button><input id="frameElementImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
  <label>Select element<select id="frameElementSelect"><option value="">No elements yet</option></select></label>
  <label>Text / emoji<input id="frameElementText" type="text" maxlength="60" placeholder="Your message or decoration"></label>
  <div class="frame-preview-tools"><label>Text colour<input id="frameElementColor" type="color" value="#ffffff"></label><label>Text size <strong id="frameElementSizeValue">64 px</strong><input id="frameElementSize" type="range" min="20" max="180" step="2" value="64"></label></div>
@@ -2449,23 +2450,34 @@ function drawFrameOverlay(ctx,width,height){
   ctx.drawImage(frameOverlayImg,-width/2,-height/2,width,height);
   ctx.restore();
 }
+const frameElementImageCache={};
 function frameElementMetrics(ctx,el){
-  const size=Math.max(20,Math.min(180,Number(el.size)||64));
-  ctx.save();ctx.font="700 "+size+"px Quicksand, sans-serif";
+  const size=Math.max(20,Math.min(600,Number(el.size)||64));
+  if(el.type==="image"){
+    const im=frameElementImageCache[el.url],ratio=im&&im.naturalWidth&&im.naturalHeight?im.naturalHeight/im.naturalWidth:1;
+    return {size,width:size,height:size*Math.max(.25,Math.min(4,ratio))};
+  }
+  ctx.save();ctx.font="700 "+Math.min(180,size)+"px Quicksand, sans-serif";
   const width=Math.max(size,Math.min(1100,ctx.measureText(String(el.text||"")).width));
   ctx.restore();return {size,width,height:size*1.2};
 }
 function drawFrameElements(ctx){
   const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
   els.slice(0,20).forEach(el=>{
-    if(!el||typeof el.text!=="string")return;
+    if(!el)return;
     const x=Number(el.x)||600,y=Number(el.y)||900,angle=Number(el.rotation)||0;
-    ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.textAlign="center";ctx.textBaseline="middle";
-    const size=Math.max(20,Math.min(180,Number(el.size)||64));
-    ctx.font="700 "+size+"px Quicksand, sans-serif";
-    ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
-    ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;
-    ctx.fillText(el.text.slice(0,60),0,0,1100);ctx.restore();
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    if(el.type==="image"&&el.url){
+      let im=frameElementImageCache[el.url];
+      if(!im){im=new Image();im.crossOrigin="anonymous";frameElementImageCache[el.url]=im;im.onload=()=>{baseDirty=true;try{redraw();}catch(e){}renderFrameGuide();};im.onerror=()=>toast("Sticker image could not be loaded.");im.src=el.url;}
+      if(im.complete&&im.naturalWidth){const m=frameElementMetrics(ctx,el);ctx.drawImage(im,-m.width/2,-m.height/2,m.width,m.height);}
+    }else if(typeof el.text==="string"){
+      const size=Math.max(20,Math.min(180,Number(el.size)||64));
+      ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 "+size+"px Quicksand, sans-serif";
+      ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
+      ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;ctx.fillText(el.text.slice(0,60),0,0,1100);
+    }
+    ctx.restore();
   });
 }
 function updateFrameAdjustUi(){
@@ -2488,20 +2500,20 @@ function refreshFrameElementUi(){
   const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
   const sel=$("#frameElementSelect"),prev=sel.value;sel.innerHTML="";
   if(!els.length){const o=document.createElement("option");o.value="";o.textContent="No elements yet";sel.append(o);}
-  els.forEach((el,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(el.text||"Element "+(i+1)).slice(0,24);sel.append(o);});
+  els.forEach((el,i)=>{const o=document.createElement("option");o.value=String(i);o.textContent=(el.type==="image"?"🖼 Sticker":(el.text||"Element "+(i+1))).slice(0,24);sel.append(o);});
   if(els.length){const idx=prev!==""&&Number(prev)<els.length?Number(prev):Math.max(0,selectedFrameElement);selectedFrameElement=idx;sel.value=String(idx);loadFrameElementForm(idx);}else{selectedFrameElement=-1;loadFrameElementForm(-1);}
 }
 function loadFrameElementForm(index){
   selectedFrameElement=index;const el=(cfg.frameElements||[])[index];
-  $("#frameElementText").value=el?el.text:"";$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
-  $("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();renderFrameGuide();
+  $("#frameElementText").value=el?(el.type==="image"?"Image / sticker":el.text):"";$("#frameElementText").disabled=!!(el&&el.type==="image");$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
+  $("#frameElementSize").max=el&&el.type==="image"?600:180;$("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();renderFrameGuide();
 }
 function updateFrameElementLabels(){
   $("#frameElementSizeValue").textContent=$("#frameElementSize").value+" px";$("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;
 }
 function saveFrameElements(){
   const el=(cfg.frameElements||[])[selectedFrameElement];
-  if(el){el.text=$("#frameElementText").value.slice(0,60);el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
+  if(el){if(el.type!=="image")el.text=$("#frameElementText").value.slice(0,60);el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
   updateFrameElementLabels();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
 }
 function addFrameElement(text){
@@ -2516,6 +2528,25 @@ function reorderFrameElement(direction){
 }
 $("#frameAddText").onclick=()=>addFrameElement("Your text");
 $("#frameAddEmoji").onclick=()=>addFrameElement("✨");
+$("#frameAddImage").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}$("#frameElementImageFile").click();};
+$("#frameElementImageFile").onchange=async e=>{
+  const file=e.target.files[0];e.target.value="";if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){toast("Choose a PNG, JPG or WebP image.");return;}
+  if(file.size>5*1024*1024){toast("Please choose an image under 5 MB.");return;}
+  if((cfg.frameElements||[]).length>=20){toast("You can add up to 20 elements.");return;}
+  if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}
+  try{
+    toast("Uploading sticker…");
+    const fd=new FormData();fd.append("file",file);fd.append("upload_preset",cfg.up);fd.append("tags","photobooth-frame-sticker");
+    const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
+    const data=await response.json();if(!response.ok)throw new Error(data.error&&data.error.message||response.status);
+    cfg.frameElements=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
+    cfg.frameElements.push({type:"image",url:data.secure_url,x:600,y:900,size:240,rotation:0});
+    selectedFrameElement=cfg.frameElements.length-1;refreshFrameElementUi();$("#frameElementSelect").value=String(selectedFrameElement);loadFrameElementForm(selectedFrameElement);
+    saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
+    toast("Sticker uploaded. Drag it into position.");
+  }catch(err){toast("Sticker upload failed: "+String(err.message||err).slice(0,70));}
+};
 $("#frameElementSelect").onchange=()=>loadFrameElementForm(Number($("#frameElementSelect").value));
 ["#frameElementText","#frameElementColor","#frameElementSize","#frameElementX","#frameElementY"].forEach(id=>$(id).oninput=saveFrameElements);
 $("#frameElementDelete").onclick=()=>{
