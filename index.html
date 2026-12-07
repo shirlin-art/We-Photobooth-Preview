@@ -1627,7 +1627,9 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <div class="btnrow"><button class="btn alt small" id="frameAddImage" type="button">⬆ Add image / sticker</button><input id="frameElementImageFile" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
  <label>Select element<select id="frameElementSelect"><option value="">No elements yet</option></select></label>
  <label>Text / emoji<input id="frameElementText" type="text" maxlength="60" placeholder="Your message or decoration"></label>
+ <div class="frame-preview-tools"><label>Font<select id="frameElementFont"><option value="Quicksand">Quicksand</option><option value="Playfair Display">Playfair Display</option><option value="Great Vibes">Great Vibes</option><option value="Caveat">Caveat</option><option value="Special Elite">Special Elite</option><option value="VT323">VT323</option></select></label><label>Alignment<select id="frameElementAlign"><option value="left">Left</option><option value="center" selected>Center</option><option value="right">Right</option></select></label></div>
  <div class="frame-preview-tools"><label>Text colour<input id="frameElementColor" type="color" value="#ffffff"></label><label>Text size <strong id="frameElementSizeValue">64 px</strong><input id="frameElementSize" type="range" min="20" max="180" step="2" value="64"></label></div>
+ <div class="btnrow"><label style="display:flex;align-items:center;gap:6px"><input id="frameElementBold" type="checkbox" checked> Bold</label><label style="display:flex;align-items:center;gap:6px"><input id="frameElementItalic" type="checkbox"> Italic</label></div>
  <div class="frame-preview-tools"><label>Horizontal position <strong id="frameElementXValue">600</strong><input id="frameElementX" type="range" min="0" max="1200" step="10" value="600"></label><label>Vertical position <strong id="frameElementYValue">900</strong><input id="frameElementY" type="range" min="0" max="1800" step="10" value="900"></label></div>
  <div class="btnrow"><button class="btn alt small" id="frameElementDelete" type="button">Delete</button><button class="btn alt small" id="frameElementBack" type="button">Send backward</button><button class="btn alt small" id="frameElementForward" type="button">Bring forward</button></div><p class="small-note">Drag an item to move it. Drag the lower-right handle to resize, or the round handle above it to rotate. Changes are saved to this event.</p>
 </div></section>
@@ -2457,7 +2459,7 @@ function frameElementMetrics(ctx,el){
     const im=frameElementImageCache[el.url],ratio=im&&im.naturalWidth&&im.naturalHeight?im.naturalHeight/im.naturalWidth:1;
     return {size,width:size,height:size*Math.max(.25,Math.min(4,ratio))};
   }
-  ctx.save();ctx.font="700 "+Math.min(180,size)+"px Quicksand, sans-serif";
+  ctx.save();const family=el.fontFamily||"Quicksand",weight=el.bold===false?"500":"700",style=el.italic?"italic ":"";ctx.font=style+weight+" "+Math.min(180,size)+"px "+JSON.stringify(family)+", sans-serif";
   const width=Math.max(size,Math.min(1100,ctx.measureText(String(el.text||"")).width));
   ctx.restore();return {size,width,height:size*1.2};
 }
@@ -2473,7 +2475,7 @@ function drawFrameElements(ctx){
       if(im.complete&&im.naturalWidth){const m=frameElementMetrics(ctx,el);ctx.drawImage(im,-m.width/2,-m.height/2,m.width,m.height);}
     }else if(typeof el.text==="string"){
       const size=Math.max(20,Math.min(180,Number(el.size)||64));
-      ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="700 "+size+"px Quicksand, sans-serif";
+      ctx.textAlign=["left","center","right"].includes(el.align)?el.align:"center";ctx.textBaseline="middle";const family=el.fontFamily||"Quicksand",weight=el.bold===false?"500":"700",style=el.italic?"italic ":"";ctx.font=style+weight+" "+size+"px "+JSON.stringify(family)+", sans-serif";
       ctx.fillStyle=/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
       ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=4;ctx.shadowOffsetY=2;ctx.fillText(el.text.slice(0,60),0,0,1100);
     }
@@ -2505,7 +2507,7 @@ function refreshFrameElementUi(){
 }
 function loadFrameElementForm(index){
   selectedFrameElement=index;const el=(cfg.frameElements||[])[index];
-  $("#frameElementText").value=el?(el.type==="image"?"Image / sticker":el.text):"";$("#frameElementText").disabled=!!(el&&el.type==="image");$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
+  $("#frameElementText").value=el?(el.type==="image"?"Image / sticker":el.text):"";$("#frameElementText").disabled=!!(el&&el.type==="image");$("#frameElementFont").value=el&&el.fontFamily||"Quicksand";$("#frameElementAlign").value=el&&el.align||"center";$("#frameElementBold").checked=!el||el.bold!==false;$("#frameElementItalic").checked=!!(el&&el.italic);["#frameElementFont","#frameElementAlign","#frameElementBold","#frameElementItalic"].forEach(id=>$(id).disabled=!!(el&&el.type==="image"));$("#frameElementColor").value=el&&/^#[0-9a-fA-F]{6}$/.test(el.color||"")?el.color:"#ffffff";
   $("#frameElementSize").max=el&&el.type==="image"?600:180;$("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();renderFrameGuide();
 }
 function updateFrameElementLabels(){
@@ -2513,7 +2515,7 @@ function updateFrameElementLabels(){
 }
 function saveFrameElements(){
   const el=(cfg.frameElements||[])[selectedFrameElement];
-  if(el){if(el.type!=="image")el.text=$("#frameElementText").value.slice(0,60);el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
+  if(el){if(el.type!=="image"){el.text=$("#frameElementText").value.slice(0,60);el.fontFamily=$("#frameElementFont").value;el.align=$("#frameElementAlign").value;el.bold=$("#frameElementBold").checked;el.italic=$("#frameElementItalic").checked;}el.color=$("#frameElementColor").value;el.size=Number($("#frameElementSize").value);el.x=Number($("#frameElementX").value);el.y=Number($("#frameElementY").value);}
   updateFrameElementLabels();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
 }
 function addFrameElement(text){
@@ -2548,7 +2550,7 @@ $("#frameElementImageFile").onchange=async e=>{
   }catch(err){toast("Sticker upload failed: "+String(err.message||err).slice(0,70));}
 };
 $("#frameElementSelect").onchange=()=>loadFrameElementForm(Number($("#frameElementSelect").value));
-["#frameElementText","#frameElementColor","#frameElementSize","#frameElementX","#frameElementY"].forEach(id=>$(id).oninput=saveFrameElements);
+["#frameElementText","#frameElementFont","#frameElementAlign","#frameElementBold","#frameElementItalic","#frameElementColor","#frameElementSize","#frameElementX","#frameElementY"].forEach(id=>$(id).oninput=saveFrameElements);
 $("#frameElementDelete").onclick=()=>{
   const idx=selectedFrameElement;if(!Number.isInteger(idx)||!cfg.frameElements||!cfg.frameElements[idx])return;
   cfg.frameElements.splice(idx,1);selectedFrameElement=Math.min(idx,cfg.frameElements.length-1);refreshFrameElementUi();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
