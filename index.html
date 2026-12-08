@@ -2468,7 +2468,7 @@ function drawBase(){
   if(cfg.frameMode!=="system" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
-  if(cfg.frameElementsEnabled!==false){
+  if(!["ticket","celebration","minimal"].includes(cfg.frameTemplate) && cfg.frameElementsEnabled!==false){
     if(L && L.tile){
       /* Template decorations use a 1200px design canvas. Repeat them inside
          each 600px strip instead of drawing once across the centre seam. */
@@ -2686,9 +2686,24 @@ function drawSheet(c){
     }
     c.restore();
   }
-  decoBefore(c,f);
-  if(!template){
-    c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=f.ink;
+  if(!template) decoBefore(c,f);
+  c.textAlign="center"; c.textBaseline="middle";
+  if(template==="ticket"){
+    c.fillStyle=templateInk;c.font='700 34px "Playfair Display", serif';c.fillText("VINTAGE TICKET",W/2,92);
+    c.font='italic 58px "Great Vibes", cursive';c.fillText("✦  "+names()+"  ✦",W/2,190);
+    c.font='700 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
+    c.font='600 28px "Playfair Display", serif';c.fillText("YOUR EVENT · YOUR MOMENTS",W/2,H-66);
+  }else if(template==="celebration"){
+    c.fillStyle=templateInk;c.font='700 36px "Playfair Display", serif';c.fillText("A DAY TO REMEMBER",W/2,100);
+    c.font='italic 56px "Great Vibes", cursive';c.fillText("♥  "+names()+"  ♥",W/2,195);
+    c.font='600 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
+    c.font='600 28px "Playfair Display", serif';c.fillText("CELEBRATE TOGETHER",W/2,H-66);
+  }else if(template==="minimal"){
+    c.fillStyle=templateInk;c.font='600 32px "Playfair Display", serif';c.fillText(names(),W/2,130);
+    c.font='500 25px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,195);
+    c.font='500 25px Quicksand,sans-serif';c.fillText("MADE WITH LOVE",W/2,H-66);
+  }else{
+    c.fillStyle=f.ink;
     const nm = f.upper ? names().toUpperCase() : names();
     const tmpl=f.nameFont||'{s}px "Great Vibes", cursive', size=f.nameSize||150;
     fitText(c,nm,tmpl,size,W-240); c.fillText(nm,W/2,124);
@@ -2708,8 +2723,7 @@ function drawSheet(c){
       [[s.x+m,s.y+m,1,1],[s.x+s.w-m,s.y+m,-1,1],[s.x+m,s.y+s.h-m,1,-1],[s.x+s.w-m,s.y+s.h-m,-1,-1]].forEach(([x,y,sx,sy])=>{ c.beginPath(); c.moveTo(x+sx*L,y); c.lineTo(x,y); c.lineTo(x,y+sy*L); c.stroke(); }); }
     c.restore();
   });
-  decoAfter(c,f);
-  drawStampsAndNumbers(c,f);
+  if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
   if(!template && dk!=="stripes" && dk!=="strip" && dk!=="ccd" && dk!=="ccdw" && dk!=="film"){
     c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=f.ink;
     if(dk==="polaroid"){ const pt=names()+" · "+fmtDate(); fitText(c,pt,'600 {s}px Caveat, cursive',52,W-100); c.fillText(pt,W/2,1726); }
