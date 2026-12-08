@@ -3245,7 +3245,8 @@ function showFrameUi(){
   if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent=cfg.frameMode==="system"?"Custom frame saved (currently inactive).":"Custom frame saved and active for this event.";}
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
   const customControls=$("#customFrameControls");
-  if(customControls) customControls.hidden=cfg.frameMode==="system";
+  /* Keep upload controls available even while a built-in/system frame is active. */
+  if(customControls) customControls.hidden=false;
   updateFrameAdjustUi();
   refreshFrameElementUi();
   renderFrameGuide();
