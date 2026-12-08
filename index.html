@@ -1637,6 +1637,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  <div class="frame-preview-tools"><label style="display:flex;align-items:center;gap:6px"><input id="frameElementBackground" type="checkbox"> Text background</label><label>Background colour<input id="frameElementBackgroundColor" type="color" value="#000000"></label></div>
  <label>Background padding <strong id="frameElementBackgroundPaddingValue">12 px</strong><input id="frameElementBackgroundPadding" type="range" min="0" max="60" step="2" value="12"></label>
  <div class="frame-preview-tools"><label>Horizontal position <strong id="frameElementXValue">600</strong><input id="frameElementX" type="range" min="0" max="1200" step="10" value="600"></label><label>Vertical position <strong id="frameElementYValue">900</strong><input id="frameElementY" type="range" min="0" max="1800" step="10" value="900"></label></div>
+ <div class="btnrow"><button class="btn alt small" id="frameElementCenterX" type="button">Center horizontally</button><button class="btn alt small" id="frameElementCenterY" type="button">Center vertically</button></div>
  <div class="btnrow"><button class="btn alt small" id="frameElementDuplicate" type="button">Duplicate</button><button class="btn alt small" id="frameElementDelete" type="button">Delete</button><button class="btn alt small" id="frameElementBack" type="button">Send backward</button><button class="btn alt small" id="frameElementForward" type="button">Bring forward</button></div><p class="small-note">Drag an item to move it. Drag the lower-right handle to resize, or the round handle above it to rotate. Changes are saved to this event.</p>
 </div></section>
 <label>Theme colour</label>
@@ -2579,6 +2580,15 @@ $("#frameElementDuplicate").onclick=()=>{
 };
 $("#frameElementBack").onclick=()=>reorderFrameElement(-1);
 $("#frameElementForward").onclick=()=>reorderFrameElement(1);
+function centerFrameElement(axis){
+  const el=(cfg.frameElements||[])[selectedFrameElement];if(!el)return;
+  el[axis]=axis==="x"?600:900;
+  $("#frameElementX").value=Number(el.x)||600;$("#frameElementY").value=Number(el.y)||900;
+  $("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;
+  saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
+}
+$("#frameElementCenterX").onclick=()=>centerFrameElement("x");
+$("#frameElementCenterY").onclick=()=>centerFrameElement("y");
 function frameCanvasPoint(e){const r=$("#frameGuideCanvas").getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*1200,y:(e.clientY-r.top)/r.height*1800};}
 function frameElementBox(ctx,el){const m=frameElementMetrics(ctx,el);return{x:Number(el.x)||600,y:Number(el.y)||900,w:m.width+18,h:m.height+18,angle:Number(el.rotation)||0};}
 function drawFrameSelection(ctx){
