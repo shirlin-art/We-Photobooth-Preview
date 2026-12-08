@@ -1619,11 +1619,29 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  </div>
  <p class="small-note" id="builtInTemplateStatus" aria-live="polite">Choose a style to apply it to this event.</p>
 </div>
+<label style="display:block;margin:10px 0">Frame mode
+<select id="frameDisplayMode">
+<option value="library">Photostrip Library</option>
+<option value="custom">My Uploaded Frame</option>
+<option value="none">No Frame</option>
+</select></label>
+<p class="small-note">Switch modes without deleting your saved uploaded frame or library settings.</p>
 <div id="customFrameControls">
 <label>Frame type<select id="frameUploadMode"><option value="transparent">Transparent PNG</option><option value="green">Green Screen (PNG/JPG)</option></select></label>
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
 <div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
+<div id="customZoneEditor" style="margin:12px 0;padding:12px;border:1px solid #e5d8ca;border-radius:10px;background:#fffaf6">
+ <h4 style="margin:0 0 6px">📐 Custom Photo Zone Editor</h4>
+ <p class="small-note">Adjust each photo opening to match the tilted transparent areas in your uploaded frame. Values are saved per event.</p>
+ <label>Photo opening<select id="zoneSelect"><option value="0">Photo 1</option><option value="1">Photo 2</option><option value="2">Photo 3</option></select></label>
+ <label>Horizontal position <strong id="zoneXValue"></strong><input id="zoneX" type="range" min="0" max="100" step="1"></label>
+ <label>Vertical position <strong id="zoneYValue"></strong><input id="zoneY" type="range" min="0" max="100" step="1"></label>
+ <label>Width <strong id="zoneWValue"></strong><input id="zoneW" type="range" min="10" max="90" step="1"></label>
+ <label>Height <strong id="zoneHValue"></strong><input id="zoneH" type="range" min="10" max="60" step="1"></label>
+ <label>Rotation <strong id="zoneRValue"></strong><input id="zoneR" type="range" min="-45" max="45" step="1"></label>
+ <button class="btn alt small" id="zoneReset" type="button">Reset photo zones</button>
+</div>
 <div class="frame-adjust-tools">
  <label>Frame size <strong id="frameScaleValue">100%</strong><input id="frameScale" type="range" min="70" max="130" step="1" value="100"></label>
  <label>Horizontal position <strong id="frameXValue">0 px</strong><input id="frameX" type="range" min="-200" max="200" step="5" value="0"></label>
@@ -2708,17 +2726,17 @@ function drawSheet(c){
     c.fillStyle=templateInk;c.font='700 34px "Playfair Display", serif';c.fillText("VINTAGE TICKET",W/2,92);
     c.font='italic 58px "Great Vibes", cursive';c.fillText("✦  "+names()+"  ✦",W/2,190);
     c.font='700 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    c.font='600 28px "Playfair Display", serif';c.fillText("YOUR EVENT · YOUR MOMENTS",W/2,H-66);
+    c.font='600 28px "Playfair Display", serif';fitText(c,footerText(),'600 {s}px "Playfair Display", serif',28,W-120);c.fillText(footerText(),W/2,H-66);
 
   }else if(template==="celebration"){
     c.fillStyle=templateInk;c.font='700 36px "Playfair Display", serif';c.fillText("A DAY TO REMEMBER",W/2,100);
     c.font='italic 56px "Great Vibes", cursive';c.fillText("♥  "+names()+"  ♥",W/2,195);
     c.font='600 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    c.font='600 28px "Playfair Display", serif';c.fillText("CELEBRATE TOGETHER",W/2,H-66);
+    c.font='600 28px "Playfair Display", serif';fitText(c,footerText(),'600 {s}px "Playfair Display", serif',28,W-120);c.fillText(footerText(),W/2,H-66);
   }else if(template==="minimal"){
     c.fillStyle=templateInk;c.font='600 32px "Playfair Display", serif';c.fillText(names(),W/2,130);
     c.font='500 25px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,195);
-    c.font='500 25px Quicksand,sans-serif';c.fillText("MADE WITH LOVE",W/2,H-66);
+    c.font='500 25px Quicksand,sans-serif';fitText(c,footerText(),'500 {s}px Quicksand,sans-serif',25,W-120);c.fillText(footerText(),W/2,H-66);
   }else{
     c.fillStyle=f.ink;
     const nm = f.upper ? names().toUpperCase() : names();
