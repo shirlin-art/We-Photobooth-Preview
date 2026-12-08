@@ -1606,6 +1606,17 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <section style="margin:14px 0;padding:12px;border:1px solid #e5d8ca;border-radius:12px;background:#fffaf6">
 <h4>🖼️ Frame Designer · Upload frame</h4>
 <p class="small-note">Upload a frame for this Event. Choose Transparent PNG, or Green Screen to automatically remove a solid green photo area. Decorations remain on top and the app keeps its normal photo layouts. Each Event has its own frame.</p>
+<div class="frame-template-library" style="margin:12px 0;padding:12px;border:1px solid #e7d7cc;border-radius:10px;background:#fff">
+ <h4 style="margin:0 0 6px">🎞️ Photostrip Template Library</h4>
+ <p class="small-note">Choose a ready-made style inspired by your reference designs. Applying a template replaces this event's frame text and decorations; your uploaded frame image is kept.</p>
+ <label>Preferred photostrip layout<select id="builtInStripLayout"><option value="strip2">2 photos · Vertical strip</option><option value="strip3" selected>3 photos · Vertical strip</option><option value="strip4">4 photos · Vertical strip</option><option value="strip3x2">2 copies · 3 photos each</option><option value="strip4x2">2 copies · 4 photos each</option></select></label>
+ <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">
+  <button class="btn alt small" type="button" data-frame-template="ticket" style="min-height:88px;white-space:normal;background:#5b080f;color:#fff;border:2px solid #5b080f">🎟️<br><strong>Vintage Ticket</strong><br><small>Burgundy · Cream</small></button>
+  <button class="btn alt small" type="button" data-frame-template="celebration" style="min-height:88px;white-space:normal;background:#fff2df;color:#6d1420;border:2px solid #cda58d">🎉<br><strong>Celebration</strong><br><small>Personalised</small></button>
+  <button class="btn alt small" type="button" data-frame-template="minimal" style="min-height:88px;white-space:normal;background:#f7f2eb;color:#382923;border:2px solid #c8b8a8">✦<br><strong>Minimal Elegant</strong><br><small>Clean · Classic</small></button>
+ </div>
+ <p class="small-note" id="builtInTemplateStatus" aria-live="polite">Choose a style to apply it to this event.</p>
+</div>
 <label>Frame type<select id="frameUploadMode"><option value="transparent">Transparent PNG</option><option value="green">Green Screen (PNG/JPG)</option></select></label>
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
@@ -1940,6 +1951,8 @@ const AX=60, AY=280, AW=1080, AH=1400, G=30;
 const LAYOUTS = [
   {id:"grid4", name:"2 × 2", sub:"4 photos", n:4, slots:()=>{const w=(AW-G)/2,h=(AH-G)/2;
     return [[AX,AY],[AX+w+G,AY],[AX,AY+h+G],[AX+w+G,AY+h+G]].map(([x,y])=>({x,y,w,h}));}},
+  {id:"strip2", name:"Strip of 2", sub:"2 photos", n:2, slots:()=>{const h=(AH-G)/2;
+    return [0,1].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
   {id:"strip3", name:"Strip of 3", sub:"3 photos", n:3, slots:()=>{const h=(AH-2*G)/3;
     return [0,1,2].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
   {id:"strip4", name:"Strip of 4", sub:"4 photos", n:4, slots:()=>{const h=(AH-3*G)/4;
@@ -3109,6 +3122,38 @@ function showFrameUi(){
   refreshFrameElementUi();
   renderFrameGuide();
 }
+function applyBuiltInFrameTemplate(kind){
+ const layout=$("#builtInStripLayout").value||"strip3";
+ const templates={
+  ticket:{color:"#5b080f",elements:[
+   {text:"PIXEL BOOTH",x:600,y:92,size:42,color:"#fff8ed",fontFamily:"VT323",bold:true,align:"center"},
+   {text:"✦  SPECIAL DAY  ✦",x:600,y:205,size:58,color:"#5b080f",fontFamily:"Great Vibes",align:"center"},
+   {text:"━━━━━━━━━━━━━━━━",x:600,y:1710,size:34,color:"#5b080f",fontFamily:"Quicksand",align:"center"},
+   {text:"YOUR EVENT · YOUR MOMENTS",x:600,y:1780,size:25,color:"#5b080f",fontFamily:"Quicksand",bold:true,align:"center"}
+  ]},
+  celebration:{color:"#fff1df",elements:[
+   {text:"A DAY TO REMEMBER",x:600,y:105,size:38,color:"#6b1822",fontFamily:"Playfair Display",bold:true,align:"center"},
+   {text:"♥  CELEBRATE TOGETHER  ♥",x:600,y:205,size:44,color:"#8c2937",fontFamily:"Great Vibes",align:"center"},
+   {text:"YOUR NAME · YOUR DATE",x:600,y:1735,size:34,color:"#6b1822",fontFamily:"Playfair Display",align:"center"},
+   {text:"THANK YOU FOR BEING HERE",x:600,y:1780,size:22,color:"#6b1822",fontFamily:"Quicksand",align:"center"}
+  ]},
+  minimal:{color:"#f5f0e8",elements:[
+   {text:"THE PHOTO EDITION",x:600,y:105,size:34,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
+   {text:"A MOMENT, FOREVER",x:600,y:205,size:48,color:"#392d28",fontFamily:"Great Vibes",align:"center"},
+   {text:"NAMES  /  DATE",x:600,y:1735,size:32,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
+   {text:"MADE WITH LOVE",x:600,y:1780,size:22,color:"#392d28",fontFamily:"Quicksand",align:"center"}
+  ]}
+ };
+ const t=templates[kind];if(!t)return;
+ cfg.c=t.color;cfg.frameTemplate=kind;cfg.frameTemplateLayout=layout;
+ cfg.frameElements=t.elements.map(el=>({...el,rotation:0,shadow:false,outline:false}));
+ selectedFrameElement=0;$("#framePreviewMode").value="strip";
+ saveCfg();refreshFrameElementUi();$("#frameElementSelect").value="0";loadFrameElementForm(0);
+ renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
+ $("#builtInTemplateStatus").textContent="Applied "+(kind==="ticket"?"Vintage Ticket":kind==="celebration"?"Celebration":"Minimal Elegant")+". Preferred layout saved for this event: "+layout+".";
+ toast("Photostrip template applied to this event.");
+}
+document.querySelectorAll("[data-frame-template]").forEach(btn=>btn.onclick=()=>applyBuiltInFrameTemplate(btn.dataset.frameTemplate));
 $("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
