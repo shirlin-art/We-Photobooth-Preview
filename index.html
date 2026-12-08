@@ -2674,10 +2674,18 @@ function drawSheet(c){
   if(template){
     c.save();
     if(template==="ticket"){
-      c.fillStyle=templateInk;c.fillRect(0,0,W,18);c.fillRect(0,H-18,W,18);
-      c.strokeStyle=templateInk;c.lineWidth=12;c.strokeRect(22,22,W-44,H-44);
-      c.setLineDash([10,12]);c.lineWidth=3;c.strokeStyle="rgba(91,8,15,.65)";c.beginPath();c.moveTo(42,28);c.lineTo(42,H-28);c.moveTo(W-42,28);c.lineTo(W-42,H-28);c.stroke();c.setLineDash([]);
-      c.fillStyle=templateInk;for(let y=75;y<H-75;y+=34){c.beginPath();c.arc(42,y,5,0,Math.PI*2);c.arc(W-42,y,5,0,Math.PI*2);c.fill();}
+      /* Layered admission-ticket border with perforated side rails. */
+      c.fillStyle=templateInk;c.fillRect(0,0,W,20);c.fillRect(0,H-20,W,20);
+      c.strokeStyle=templateInk;c.lineWidth=10;c.strokeRect(20,20,W-40,H-40);
+      c.strokeStyle="#c9a66e";c.lineWidth=2;c.strokeRect(34,34,W-68,H-68);
+      c.setLineDash([7,10]);c.lineWidth=2.5;c.strokeStyle="rgba(91,8,15,.72)";
+      c.beginPath();c.moveTo(54,42);c.lineTo(54,H-42);c.moveTo(W-54,42);c.lineTo(W-54,H-42);c.stroke();c.setLineDash([]);
+      c.fillStyle=templateInk;
+      for(let y=78;y<H-78;y+=38){c.beginPath();c.arc(54,y,4,0,Math.PI*2);c.arc(W-54,y,4,0,Math.PI*2);c.fill();}
+      /* Ticket notches and subtle corner ornaments. */
+      [Math.round(H*.34),Math.round(H*.66)].forEach(y=>{c.fillStyle="#fff8ed";c.beginPath();c.arc(20,y,13,-Math.PI/2,Math.PI/2);c.fill();c.beginPath();c.arc(W-20,y,13,Math.PI/2,Math.PI*1.5);c.fill();});
+      c.fillStyle="#c9a66e";
+      [[76,76],[W-76,76],[76,H-76],[W-76,H-76]].forEach(([x,y])=>{c.save();c.translate(x,y);c.rotate(Math.PI/4);c.fillRect(-5,-5,10,10);c.restore();});
     }else if(template==="celebration"){
       c.strokeStyle="#c99b65";c.lineWidth=7;c.strokeRect(20,20,W-40,H-40);
       c.strokeStyle="#8c2937";c.lineWidth=2;c.strokeRect(34,34,W-68,H-68);
@@ -2711,7 +2719,7 @@ function drawSheet(c){
     fitText(c,nm,tmpl,size,W-240); c.fillText(nm,W/2,124);
     c.font=dk==="ccd"||dk==="ccdw" ? "46px VT323, monospace" : '700 38px "Playfair Display", serif'; spaced(c,dk==="ccd"||dk==="ccdw"?8:12); c.fillStyle=f.accent; c.fillText(fmtDate(),W/2,218); spaced(c,0);
   }
-  const pad = template?10:(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
+  const pad = template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
   const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
   state.layout.slots().forEach((s,i)=>{
     c.save();
@@ -2730,7 +2738,15 @@ function drawSheet(c){
     if(state.shots[i]) coverDraw(c,state.shots[i],s.x,s.y,s.w,s.h,f.r);
     else { c.fillStyle="#e8dfd6"; c.fillRect(s.x,s.y,s.w,s.h); c.fillStyle="#b9a894"; c.font="700 80px Quicksand,sans-serif"; c.textAlign="center"; c.fillText(String(i+1),s.x+s.w/2,s.y+s.h/2); }
     if(dk==="film"||dk==="ccd"){ c.strokeStyle=dk==="ccd"?"rgba(255,255,255,.7)":"#000"; c.lineWidth=dk==="ccd"?3:8; if(f.r) rr(c,s.x,s.y,s.w,s.h,f.r); else { c.beginPath(); c.rect(s.x,s.y,s.w,s.h);} c.stroke(); }
-    else if(dk!=="polaroid"){ c.strokeStyle=template?templateInk:f.accent; c.lineWidth=template?(template==="ticket"?5:3):(dk==="strip"?8:4); c.strokeRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2); }
+    else if(dk!=="polaroid"){
+      c.strokeStyle=template?templateInk:f.accent;c.lineWidth=template?(template==="ticket"?5:3):(dk==="strip"?8:4);
+      c.strokeRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2);
+      if(template==="ticket"){
+        c.strokeStyle="#c9a66e";c.lineWidth=2;c.strokeRect(s.x-pad+7,s.y-pad+7,s.w+2*pad-14,s.h+2*pad-14);
+        c.fillStyle=templateInk;
+        [[s.x-pad+8,s.y-pad+8],[s.x+s.w+pad-8,s.y-pad+8],[s.x-pad+8,s.y+s.h+pad-8],[s.x+s.w+pad-8,s.y+s.h+pad-8]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();});
+      }
+    }
     if(dk==="ccd"){ c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=5; const L=46, m=14;
       [[s.x+m,s.y+m,1,1],[s.x+s.w-m,s.y+m,-1,1],[s.x+m,s.y+s.h-m,1,-1],[s.x+s.w-m,s.y+s.h-m,-1,-1]].forEach(([x,y,sx,sy])=>{ c.beginPath(); c.moveTo(x+sx*L,y); c.lineTo(x,y); c.lineTo(x,y+sy*L); c.stroke(); }); }
     c.restore();
