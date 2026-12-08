@@ -1637,7 +1637,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  <div class="frame-preview-tools"><label style="display:flex;align-items:center;gap:6px"><input id="frameElementBackground" type="checkbox"> Text background</label><label>Background colour<input id="frameElementBackgroundColor" type="color" value="#000000"></label></div>
  <label>Background padding <strong id="frameElementBackgroundPaddingValue">12 px</strong><input id="frameElementBackgroundPadding" type="range" min="0" max="60" step="2" value="12"></label>
  <div class="frame-preview-tools"><label>Horizontal position <strong id="frameElementXValue">600</strong><input id="frameElementX" type="range" min="0" max="1200" step="10" value="600"></label><label>Vertical position <strong id="frameElementYValue">900</strong><input id="frameElementY" type="range" min="0" max="1800" step="10" value="900"></label></div>
- <div class="btnrow"><button class="btn alt small" id="frameElementDelete" type="button">Delete</button><button class="btn alt small" id="frameElementBack" type="button">Send backward</button><button class="btn alt small" id="frameElementForward" type="button">Bring forward</button></div><p class="small-note">Drag an item to move it. Drag the lower-right handle to resize, or the round handle above it to rotate. Changes are saved to this event.</p>
+ <div class="btnrow"><button class="btn alt small" id="frameElementDuplicate" type="button">Duplicate</button><button class="btn alt small" id="frameElementDelete" type="button">Delete</button><button class="btn alt small" id="frameElementBack" type="button">Send backward</button><button class="btn alt small" id="frameElementForward" type="button">Bring forward</button></div><p class="small-note">Drag an item to move it. Drag the lower-right handle to resize, or the round handle above it to rotate. Changes are saved to this event.</p>
 </div></section>
 <label>Theme colour</label>
   <div class="presets" id="presets"></div>
@@ -2565,6 +2565,17 @@ $("#frameElementSelect").onchange=()=>loadFrameElementForm(Number($("#frameEleme
 $("#frameElementDelete").onclick=()=>{
   const idx=selectedFrameElement;if(!Number.isInteger(idx)||!cfg.frameElements||!cfg.frameElements[idx])return;
   cfg.frameElements.splice(idx,1);selectedFrameElement=Math.min(idx,cfg.frameElements.length-1);refreshFrameElementUi();saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
+};
+$("#frameElementDuplicate").onclick=()=>{
+  const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[],idx=selectedFrameElement;
+  if(!Number.isInteger(idx)||!els[idx])return;
+  if(els.length>=20){toast("You can add up to 20 elements.");return;}
+  const copy=JSON.parse(JSON.stringify(els[idx]));
+  copy.x=Math.max(0,Math.min(1200,(Number(copy.x)||600)+40));
+  copy.y=Math.max(0,Math.min(1800,(Number(copy.y)||900)+40));
+  els.splice(idx+1,0,copy);selectedFrameElement=idx+1;
+  refreshFrameElementUi();$("#frameElementSelect").value=String(selectedFrameElement);
+  loadFrameElementForm(selectedFrameElement);saveCfg();baseDirty=true;renderFrameGuide();try{redraw();}catch(e){}
 };
 $("#frameElementBack").onclick=()=>reorderFrameElement(-1);
 $("#frameElementForward").onclick=()=>reorderFrameElement(1);
