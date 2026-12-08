@@ -2466,8 +2466,9 @@ function frameElementMetrics(ctx,el){
     return {size,width:size,height:size*Math.max(.25,Math.min(4,ratio))};
   }
   ctx.save();const family=el.fontFamily||"Quicksand",weight=el.bold===false?"500":"700",style=el.italic?"italic ":"";ctx.font=style+weight+" "+Math.min(180,size)+"px "+JSON.stringify(family)+", sans-serif";
-  const width=Math.max(size,Math.min(1100,ctx.measureText(String(el.text||"")).width));
-  ctx.restore();return {size,width,height:size*1.2};
+  const padding=el.background?Math.max(0,Math.min(60,Number(el.backgroundPadding??12))):0;
+  const width=Math.max(size,Math.min(1100,ctx.measureText(String(el.text||"")).width))+padding*2;
+  ctx.restore();return {size,width,height:size*1.2+padding*2};
 }
 function drawFrameElements(ctx){
   const els=Array.isArray(cfg.frameElements)?cfg.frameElements:[];
