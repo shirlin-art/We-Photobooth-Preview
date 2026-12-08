@@ -1739,6 +1739,7 @@ const cfg = (()=>{
   activeEventId=record.id;
   eventStore.activeEventId=activeEventId;
   const o=Object.assign({},DEF,record.config||legacy);
+  if(q.has("fm")) o.frameMode=q.get("fm");
   if(q.has("fo")) o.frameOverlay=q.get("fo");
   if(q.has("fw")) o.frameWindow=q.get("fw");
   if(q.has("fs")) o.frameScale=Number(q.get("fs"))||100;
@@ -3049,7 +3050,7 @@ $("#shareBtn").onclick = async () => {
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 function guestUrl(hash){
   const q=new URLSearchParams(); Object.keys(DEF).forEach(k=>{ if(cfg[k]!==DEF[k] || "bgdc".includes(k)&&k.length===1) q.set(k,cfg[k]); });
-  if(activeEventId) q.set("event",activeEventId); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay); if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
+  if(activeEventId) q.set("event",activeEventId); if(cfg.frameMode) q.set("fm",cfg.frameMode); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay); if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
   if(cfg.frameScale&&Number(cfg.frameScale)!==100) q.set("fs",String(cfg.frameScale));
   if(cfg.frameX&&Number(cfg.frameX)!==0) q.set("fx",String(cfg.frameX));
   if(cfg.frameY&&Number(cfg.frameY)!==0) q.set("fy",String(cfg.frameY));
