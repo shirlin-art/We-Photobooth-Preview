@@ -1617,6 +1617,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  </div>
  <p class="small-note" id="builtInTemplateStatus" aria-live="polite">Choose a style to apply it to this event.</p>
 </div>
+<div id="customFrameControls">
 <label>Frame type<select id="frameUploadMode"><option value="transparent">Transparent PNG</option><option value="green">Green Screen (PNG/JPG)</option></select></label>
 <div class="btnrow"><button class="btn alt small" id="frameUploadBtn" type="button">⬆ Upload frame</button><button class="btn alt small" id="frameClearBtn" type="button">Remove frame</button><input id="frameFile" type="file" accept="image/png" hidden></div>
 <img id="framePreview" alt="Uploaded frame preview" hidden style="max-width:150px;max-height:210px;object-fit:contain;margin:10px auto;border:1px solid #e5d8ca;border-radius:8px;background:#fff">
@@ -1631,6 +1632,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
 <div class="frame-legend"><span><i class="photo-key"></i> Photo area</span><span><i class="safe-key"></i> Safe margin</span></div>
 <p class="small-note">Blue areas show the automatic photo positions. Keep these areas transparent in your PNG so photos and the original Frame design show through. Your uploaded decorations are layered above the selected Frame.</p>
 <p class="small-note" id="frameStatus">No custom frame uploaded for this event.</p>
+</div>
 <div class="frame-editor" style="margin-top:12px;padding-top:12px;border-top:1px solid #eadfd4">
  <h4>✏️ Add text &amp; decorations</h4>
  <p class="small-note">Add event text or emoji decorations on top of your frame. These items are saved separately for each Event.</p>
@@ -2458,7 +2460,7 @@ function drawBase(){
   } else drawSheet(bc);
   /* Correct layer order: draw the photo/layout first, then the uploaded frame overlay.
      Transparent/green-keyed areas reveal the photos; decorative elements stay above them. */
-  if(frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
+  if(cfg.frameMode!=="system" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
   drawFrameElements(bc);
@@ -2827,12 +2829,12 @@ function renderTabs(){
       const h=document.createElement("div"); h.className="ghead"; h.textContent=title; body.append(h);
       const g=document.createElement("div"); g.className="frames";
       FRAMES.filter(f=>f.cat===k).forEach(f=>{ const b=document.createElement("button"); b.className="framechip"+(f===state.frame?" on":""); b.append(frameThumb(f), f.name);
-        b.onclick=()=>{ state.frame=f; const nf=f.fx||"none"; baseDirty=true; if(nf!==state.filter){ state.filter=nf; renderTabs(); applyPhotoFx(); } else { renderTabs(); redraw(); } }; g.append(b); });
+        b.onclick=()=>{ state.frame=f; cfg.frameMode="system"; saveCfg(); const nf=f.fx||"none"; baseDirty=true; showFrameUi(); if(nf!==state.filter){ state.filter=nf; renderTabs(); applyPhotoFx(); } else { renderTabs(); redraw(); } }; g.append(b); });
       if(k==="custom"){
         const eventBg=document.createElement("div"); eventBg.className="framechip"; eventBg.style.cssText="display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border:2px solid "+(cfg.frameOverlay?"var(--rose)":"#e5d8ca")+";border-radius:12px;background:#fffaf6;min-width:110px;max-width:140px";
         if(cfg.frameOverlay){const im=document.createElement("img");im.src=cfg.frameOverlay;im.alt="Current event background";im.style.cssText="width:72px;height:108px;object-fit:contain;border-radius:6px";eventBg.append(im);}
         const title=document.createElement("strong");title.style.fontSize="12px";title.textContent=cfg.frameOverlay?"✓ This Event Background":"No Event Background";eventBg.append(title);
-        const note=document.createElement("span");note.className="small-note";note.style.textAlign="center";note.textContent=cfg.frameOverlay?"Used for this event only":"Upload one in Host Dashboard";eventBg.append(note);g.append(eventBg);
+        const note=document.createElement("span");note.className="small-note";note.style.textAlign="center";note.textContent=cfg.frameOverlay?"Used for this event only":"Upload one in Host Dashboard";eventBg.append(note);eventBg.onclick=()=>{if(cfg.frameOverlay){cfg.frameMode="custom";saveCfg();showFrameUi();toast("Your saved custom frame is active again.");}else{toast("Upload a custom frame in Host Dashboard first.");}};g.append(eventBg);
       }
       body.append(g);
     });
@@ -3096,7 +3098,7 @@ function renderFrameGuide(){
   else sel.value=mode==="strip"?"strip4x2":"grid4";
   c.clearRect(0,0,canvas.width,canvas.height);
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
-  if(frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
+  if(cfg.frameMode!=="system"&&frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
   else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
   c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
@@ -3116,8 +3118,10 @@ $("#framePreviewMode").onchange=renderFrameGuide;
 $("#framePreviewLayout").onchange=renderFrameGuide;
 function showFrameUi(){
   const p=$("#framePreview"), st=$("#frameStatus");
-  if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent="Custom frame saved for this event.";}
+  if(cfg.frameOverlay){p.src=cfg.frameOverlay;p.hidden=false;st.textContent=cfg.frameMode==="system"?"Custom frame saved (currently inactive).":"Custom frame saved and active for this event.";}
   else{p.removeAttribute("src");p.hidden=true;st.textContent="No custom frame uploaded for this event.";}
+  const customControls=$("#customFrameControls");
+  if(customControls) customControls.hidden=cfg.frameMode==="system";
   updateFrameAdjustUi();
   refreshFrameElementUi();
   renderFrameGuide();
@@ -3154,8 +3158,8 @@ function applyBuiltInFrameTemplate(kind){
  toast("Photostrip template applied to this event.");
 }
 document.querySelectorAll("[data-frame-template]").forEach(btn=>btn.onclick=()=>applyBuiltInFrameTemplate(btn.dataset.frameTemplate));
-$("#frameUploadBtn").onclick=()=>{if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
-$("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
+$("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
+$("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";cfg.frameMode="system";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
  const mode=$("#frameUploadMode").value;if(mode==="transparent"&&f.type!=="image/png"){toast("Transparent mode requires a PNG file.");return;}if(mode==="green"&&!["image/png","image/jpeg"].includes(f.type)){toast("Green Screen mode accepts PNG or JPG.");return;}
@@ -3183,7 +3187,7 @@ $("#frameFile").onchange=async e=>{
   const fd=new FormData();fd.append("file",blob,"photobooth-frame.png");fd.append("upload_preset",cfg.up);fd.append("tags","photobooth-frame");
   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
   const data=await response.json();if(!response.ok)throw new Error(data.error&&data.error.message||response.status);
-  cfg.frameOverlay=data.secure_url;saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();
+  cfg.frameOverlay=data.secure_url;cfg.frameMode="custom";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();
   toast((mode==="green"?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+"Save & update QR to share it with guests.");
  }catch(err){toast("Frame upload failed: "+String(err.message||err).slice(0,70));}
 };
