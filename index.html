@@ -1759,6 +1759,7 @@ const cfg = (()=>{
   }
   return o;
 })();
+if(!cfg.frameMode) cfg.frameMode=cfg.frameOverlay?"custom":"system";
 function saveCfg(){
   try{
     localStorage.setItem("pbcfg2",JSON.stringify(cfg));
