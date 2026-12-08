@@ -1858,7 +1858,7 @@ const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov",
 const dparts = () => { const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(cfg.d||""); return m?{y:m[1],m:m[2],d:m[3]}:null; };
 const fmtDate = () => { const p=dparts(); return p ? `${p.d} · ${p.m} · ${p.y}` : (cfg.d||""); };
 const stampText = () => { const p=dparts(); return p ? `'${p.y.slice(2)} ${p.m} ${p.d}` : ""; };
-const footerText = () => (cfg.t === undefined || cfg.t === null) ? EV().thanks : String(cfg.t);
+const footerText = () => String(cfg.t == null ? "" : cfg.t).trim();
 
 function hex2rgb(h){ h=h.replace("#",""); if(h.length===3) h=h.split("").map(x=>x+x).join(""); const n=parseInt(h,16); return [(n>>16)&255,(n>>8)&255,n&255]; }
 function mix(a,b,t){ const A=hex2rgb(a),B=hex2rgb(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); }
