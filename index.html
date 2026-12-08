@@ -3331,7 +3331,7 @@ function renderCustomZoneControls(){
 }
 $("#frameDisplayMode").onchange=()=>{
  const mode=$("#frameDisplayMode").value;cfg.frameMode=mode==="custom"?"custom":mode==="none"?"none":"system";
- if(mode==="custom"&&!cfg.frameOverlay){toast("Upload your PNG frame first.");cfg.frameMode="system";$("#frameDisplayMode").value="library";}
+ if(mode==="custom"&&!cfg.frameOverlay)toast("Upload your PNG frame to start editing photo zones.");
  saveCfg();showFrameUi();baseDirty=true;try{redraw();}catch(e){}
 };
 $("#zoneSelect").onchange=renderCustomZoneControls;
@@ -3340,7 +3340,7 @@ $("#zoneSelect").onchange=renderCustomZoneControls;
  z[idx][key]=Number($("#"+id).value);cfg.customPhotoZones=z;renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
 };});
 $("#zoneReset").onclick=()=>{cfg.customPhotoZones=defaultCustomPhotoZones();renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}};
-$("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
+$("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();showFrameUi();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";cfg.frameMode="system";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";if(!f)return;
