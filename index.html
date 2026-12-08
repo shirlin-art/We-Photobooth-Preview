@@ -2688,7 +2688,7 @@ function customPhotoSlots(){
  return zones.map(z=>{const w=Math.max(80,Number(z.w)||45)*sx,h=Math.max(80,Number(z.h)||25)*sy,cx=(Number(z.x)||50)*sx,cy=(Number(z.y)||50)*sy;return{x:cx-w/2,y:cy-h/2,w,h,rotation:Number(z.rotation)||0};});
 }
 function drawSheet(c){
-  const f=state.frame, dk=f.deco, template=cfg.frameMode==="none"?"":(["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"");
+  const f=state.frame, dk=f.deco, template=cfg.frameMode==="system"&&["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"";
   const templateInk=template==="ticket"?"#5b080f":template==="celebration"?"#8c2937":"#392d28";
   const templatePaper=template==="ticket"?"#fff8ed":template==="celebration"?"#fff1df":"#f5f0e8";
   c.clearRect(0,0,W,H);
