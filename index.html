@@ -2516,7 +2516,7 @@ function loadFrameElementForm(index){
   $("#frameElementSize").max=el&&el.type==="image"?600:180;$("#frameElementSize").value=el?el.size:64;$("#frameElementX").value=el?el.x:600;$("#frameElementY").value=el?el.y:900;updateFrameElementLabels();renderFrameGuide();
 }
 function updateFrameElementLabels(){
-  $("#frameElementSizeValue").textContent=$("#frameElementSize").value+" px";$("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;
+  $("#frameElementSizeValue").textContent=$("#frameElementSize").value+" px";$("#frameElementXValue").textContent=$("#frameElementX").value;$("#frameElementYValue").textContent=$("#frameElementY").value;$("#frameElementOutlineWidthValue").textContent=$("#frameElementOutlineWidth").value+" px";$("#frameElementShadowBlurValue").textContent=$("#frameElementShadowBlur").value;
 }
 function saveFrameElements(){
   const el=(cfg.frameElements||[])[selectedFrameElement];
