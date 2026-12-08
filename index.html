@@ -1610,6 +1610,8 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
  <h4 style="margin:0 0 6px">🎞️ Photostrip Template Library</h4>
  <p class="small-note">Choose a ready-made style inspired by your reference designs. Applying a template replaces this event's frame text and decorations; your uploaded frame image is kept.</p>
  <label>Preferred photostrip layout<select id="builtInStripLayout"><option value="strip2">2 photos · Vertical strip</option><option value="strip3" selected>3 photos · Vertical strip</option><option value="strip4">4 photos · Vertical strip</option><option value="strip3x2">2 copies · 3 photos each</option><option value="strip4x2">2 copies · 4 photos each</option></select></label>
+ <label style="display:block;margin-top:10px">Photo tilt <strong id="photoRotationValue">0°</strong><input id="photoRotation" type="range" min="0" max="8" step="1" value="0" style="width:100%"></label>
+ <p class="small-note">Set a gentle collage angle for photos in every layout. The same angle pattern is used on both printed copies.</p>
  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px">
   <button class="btn alt small" type="button" data-frame-template="ticket" style="min-height:88px;white-space:normal;background:#5b080f;color:#fff;border:2px solid #5b080f">🎟️<br><strong>Vintage Ticket</strong><br><small>Burgundy · Cream</small></button>
   <button class="btn alt small" type="button" data-frame-template="celebration" style="min-height:88px;white-space:normal;background:#fff2df;color:#6d1420;border:2px solid #cda58d">🎉<br><strong>Celebration</strong><br><small>Personalised</small></button>
@@ -2710,9 +2712,19 @@ function drawSheet(c){
     c.font=dk==="ccd"||dk==="ccdw" ? "46px VT323, monospace" : '700 38px "Playfair Display", serif'; spaced(c,dk==="ccd"||dk==="ccdw"?8:12); c.fillStyle=f.accent; c.fillText(fmtDate(),W/2,218); spaced(c,0);
   }
   const pad = template?10:(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
+  const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
   state.layout.slots().forEach((s,i)=>{
     c.save();
-    if(dk==="polaroid"){ const a=(i%2?1:-1)*(.010+.004*i), cx=s.x+s.w/2, cy=s.y+s.h/2; c.translate(cx,cy); c.rotate(a); c.translate(-cx,-cy); c.shadowColor="rgba(0,0,0,.3)"; c.shadowBlur=20; c.shadowOffsetY=6; }
+    const cx=s.x+s.w/2, cy=s.y+s.h/2;
+    if(tiltDegrees>0){
+      /* Alternate the angle for a designed collage; keep small angles on narrow strips. */
+      const narrow=s.w>s.h*1.35;
+      const pattern=[-1,1,0,-1,1,0];
+      const angle=pattern[i%pattern.length]*tiltDegrees*(narrow?0.35:1)*Math.PI/180;
+      c.translate(cx,cy);c.rotate(angle);c.translate(-cx,-cy);
+      c.shadowColor="rgba(0,0,0,.22)";c.shadowBlur=14;c.shadowOffsetY=5;
+    }
+    if(dk==="polaroid" && tiltDegrees===0){ const a=(i%2?1:-1)*(.010+.004*i); c.translate(cx,cy); c.rotate(a); c.translate(-cx,-cy); c.shadowColor="rgba(0,0,0,.3)"; c.shadowBlur=20; c.shadowOffsetY=6; }
     c.fillStyle=template?templatePaper:f.slot; if(pad) c.fillRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2);
     c.shadowColor="transparent";
     if(state.shots[i]) coverDraw(c,state.shots[i],s.x,s.y,s.w,s.h,f.r);
@@ -3213,6 +3225,16 @@ function applyBuiltInFrameTemplate(kind){
  toast("Photostrip template applied to this event.");
 }
 document.querySelectorAll("[data-frame-template]").forEach(btn=>btn.onclick=()=>applyBuiltInFrameTemplate(btn.dataset.frameTemplate));
+const photoRotationInput=$("#photoRotation");
+if(photoRotationInput){
+  photoRotationInput.value=String(Math.max(0,Math.min(8,Number(cfg.photoRotation)||0)));
+  $("#photoRotationValue").textContent=photoRotationInput.value+"°";
+  photoRotationInput.oninput=()=>{
+    cfg.photoRotation=Number(photoRotationInput.value);
+    $("#photoRotationValue").textContent=cfg.photoRotation+"°";
+    saveCfg();baseDirty=true;try{redraw();}catch(e){}
+  };
+}
 $("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";cfg.frameMode="system";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
