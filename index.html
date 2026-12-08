@@ -2670,7 +2670,6 @@ function drawSheet(c){
   c.clearRect(0,0,W,H);
   if(template==="ticket"){
     c.fillStyle="#5b080f";c.fillRect(0,0,W,H);
-    /* Cream ticket body with real concave perforation notches on both sides. */
     const inset=30, notchR=18, n1=Math.round(H*.34), n2=Math.round(H*.66);
     c.fillStyle="#fff8ed";c.beginPath();
     c.moveTo(inset,inset);c.lineTo(W-inset,inset);c.lineTo(W-inset,n1-notchR);
@@ -2686,7 +2685,102 @@ function drawSheet(c){
   }
   if(template){
     c.save();
-    if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
+    if(template==="ticket"){
+      c.strokeStyle="#5b080f";c.lineWidth=5;c.strokeRect(30,30,W-60,H-60);
+      c.strokeStyle="#c9a66e";c.lineWidth=2;c.strokeRect(42,42,W-84,H-84);
+      c.setLineDash([6,9]);c.lineWidth=2;c.strokeStyle="#8a2630";
+      c.beginPath();c.moveTo(58,48);c.lineTo(58,H-48);c.moveTo(W-58,48);c.lineTo(W-58,H-48);c.stroke();c.setLineDash([]);
+      c.fillStyle="#5b080f";
+      for(let y=82;y<H-82;y+=36){c.beginPath();c.arc(58,y,3.5,0,Math.PI*2);c.arc(W-58,y,3.5,0,Math.PI*2);c.fill();}
+    }else if(template==="celebration"){
+      c.strokeStyle="#c99b65";c.lineWidth=7;c.strokeRect(20,20,W-40,H-40);
+      c.strokeStyle="#8c2937";c.lineWidth=2;c.strokeRect(34,34,W-68,H-68);
+      c.fillStyle="#c99b65";[[58,58],[W-58,58],[58,H-58],[W-58,H-58]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,7,0,Math.PI*2);c.fill();});
+    }else{
+      c.strokeStyle="#b9ad9e";c.lineWidth=3;c.strokeRect(24,24,W-48,H-48);
+      c.strokeStyle="#392d28";c.lineWidth=1.5;c.strokeRect(38,38,W-76,H-76);
+    }
+    c.restore();
+  }
+  if(!template) decoBefore(c,f);
+  c.textAlign="center"; c.textBaseline="middle";
+  if(template==="ticket"){
+    c.fillStyle=templateInk;c.font='700 34px "Playfair Display", serif';c.fillText("VINTAGE TICKET",W/2,92);
+    c.font='italic 58px "Great Vibes", cursive';c.fillText("✦  "+names()+"  ✦",W/2,190);
+    c.font='700 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
+    c.font='600 28px "Playfair Display", serif';c.fillText("YOUR EVENT · YOUR MOMENTS",W/2,H-66);
+    c.fillStyle="#5b080f";const bars=[3,1,2,1,4,1,2,3,1,1,3,2,1,4,1,2,2,1,3,1,2,4,1,1,3,2,1,3];
+    let bx=W/2-72;const by=H-142;
+    bars.forEach((v,i)=>{const bw=v*2;c.fillRect(bx,by,bw,i%4===0?42:32);bx+=bw+2;});
+    c.font='600 13px "Courier New", monospace';c.textAlign="center";c.fillText("ADMIT ONE",W/2,H-88);
+
+  }else if(template==="celebration"){
+    c.fillStyle=templateInk;c.font='700 36px "Playfair Display", serif';c.fillText("A DAY TO REMEMBER",W/2,100);
+    c.font='italic 56px "Great Vibes", cursive';c.fillText("♥  "+names()+"  ♥",W/2,195);
+    c.font='600 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
+    c.font='600 28px "Playfair Display", serif';c.fillText("CELEBRATE TOGETHER",W/2,H-66);
+  }else if(template==="minimal"){
+    c.fillStyle=templateInk;c.font='600 32px "Playfair Display", serif';c.fillText(names(),W/2,130);
+    c.font='500 25px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,195);
+    c.font='500 25px Quicksand,sans-serif';c.fillText("MADE WITH LOVE",W/2,H-66);
+  }else{
+    c.fillStyle=f.ink;
+    const nm = f.upper ? names().toUpperCase() : names();
+    const tmpl=f.nameFont||'{s}px "Great Vibes", cursive', size=f.nameSize||150;
+    fitText(c,nm,tmpl,size,W-240); c.fillText(nm,W/2,124);
+    c.font=dk==="ccd"||dk==="ccdw" ? "46px VT323, monospace" : '700 38px "Playfair Display", serif'; spaced(c,dk==="ccd"||dk==="ccdw"?8:12); c.fillStyle=f.accent; c.fillText(fmtDate(),W/2,218); spaced(c,0);
+  }
+  const pad = template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
+  const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
+  state.layout.slots().forEach((s,i)=>{
+    c.save();
+    const cx=s.x+s.w/2, cy=s.y+s.h/2;
+    if(tiltDegrees>0){
+      /* Alternate the angle for a designed collage; keep small angles on narrow strips. */
+      const narrow=s.w>s.h*1.35;
+      const pattern=[-1,1,0,-1,1,0];
+      const angle=pattern[i%pattern.length]*tiltDegrees*(narrow?0.35:1)*Math.PI/180;
+      c.translate(cx,cy);c.rotate(angle);c.translate(-cx,-cy);
+      c.shadowColor="rgba(0,0,0,.22)";c.shadowBlur=14;c.shadowOffsetY=5;
+    }
+    if(dk==="polaroid" && tiltDegrees===0){ const a=(i%2?1:-1)*(.010+.004*i); c.translate(cx,cy); c.rotate(a); c.translate(-cx,-cy); c.shadowColor="rgba(0,0,0,.3)"; c.shadowBlur=20; c.shadowOffsetY=6; }
+    c.fillStyle=template?templatePaper:f.slot; if(pad) c.fillRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2);
+    c.shadowColor="transparent";
+    if(state.shots[i]) coverDraw(c,state.shots[i],s.x,s.y,s.w,s.h,f.r);
+    else { c.fillStyle="#e8dfd6"; c.fillRect(s.x,s.y,s.w,s.h); c.fillStyle="#b9a894"; c.font="700 80px Quicksand,sans-serif"; c.textAlign="center"; c.fillText(String(i+1),s.x+s.w/2,s.y+s.h/2); }
+    if(dk==="film"||dk==="ccd"){ c.strokeStyle=dk==="ccd"?"rgba(255,255,255,.7)":"#000"; c.lineWidth=dk==="ccd"?3:8; if(f.r) rr(c,s.x,s.y,s.w,s.h,f.r); else { c.beginPath(); c.rect(s.x,s.y,s.w,s.h);} c.stroke(); }
+    else if(dk!=="polaroid"){
+      c.strokeStyle=template?templateInk:f.accent;c.lineWidth=template?(template==="ticket"?5:3):(dk==="strip"?8:4);
+      c.strokeRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2);
+      if(template==="ticket"){
+        c.strokeStyle="#c9a66e";c.lineWidth=2;c.strokeRect(s.x-pad+7,s.y-pad+7,s.w+2*pad-14,s.h+2*pad-14);
+        c.fillStyle=templateInk;
+        [[s.x-pad+8,s.y-pad+8],[s.x+s.w+pad-8,s.y-pad+8],[s.x-pad+8,s.y+s.h+pad-8],[s.x+s.w+pad-8,s.y+s.h+pad-8]].forEach(([x,y])=>{c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();});
+      }
+    }
+    if(dk==="ccd"){ c.strokeStyle="rgba(255,255,255,.9)"; c.lineWidth=5; const L=46, m=14;
+      [[s.x+m,s.y+m,1,1],[s.x+s.w-m,s.y+m,-1,1],[s.x+m,s.y+s.h-m,1,-1],[s.x+s.w-m,s.y+s.h-m,-1,-1]].forEach(([x,y,sx,sy])=>{ c.beginPath(); c.moveTo(x+sx*L,y); c.lineTo(x,y); c.lineTo(x,y+sy*L); c.stroke(); }); }
+    c.restore();
+  });
+  if(template==="ticket"){
+    /* Draw ticket perforations and unmistakable semicircle edge cuts last,
+       so photo slots cannot cover the ticket silhouette. */
+    c.save();
+    c.fillStyle=templatePaper;
+    const cutY=[Math.round(H*.34),Math.round(H*.66)];
+    cutY.forEach(y=>{
+      [0,Math.round(W/2),W].forEach(x=>{
+        c.beginPath();c.arc(x,y,18,0,Math.PI*2);c.fill();
+      });
+    });
+    c.strokeStyle="#8a1c25";c.lineWidth=3;c.setLineDash([5,9]);
+    [Math.round(W/2)-12,Math.round(W/2)+12].forEach(x=>{
+      c.beginPath();c.moveTo(x,34);c.lineTo(x,H-34);c.stroke();
+    });
+    c.setLineDash([]);
+    c.restore();
+  }
+  if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
   if(!template && dk!=="stripes" && dk!=="strip" && dk!=="ccd" && dk!=="ccdw" && dk!=="film"){
     c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=f.ink;
     if(dk==="polaroid"){ const pt=names()+" · "+fmtDate(); fitText(c,pt,'600 {s}px Caveat, cursive',52,W-100); c.fillText(pt,W/2,1726); }
