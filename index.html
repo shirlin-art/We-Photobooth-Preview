@@ -2488,7 +2488,7 @@ function drawBase(){
   if(cfg.frameMode==="custom" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
-  if(cfg.frameMode!=="none" && !["ticket","celebration","minimal"].includes(cfg.frameTemplate) && cfg.frameElementsEnabled!==false){
+  if(cfg.frameMode!=="none" && (cfg.frameMode==="custom" || !["ticket","celebration","minimal"].includes(cfg.frameTemplate)) && cfg.frameElementsEnabled!==false){
     if(L && L.tile){
       /* Template decorations use a 1200px design canvas. Repeat them inside
          each 600px strip instead of drawing once across the centre seam. */
