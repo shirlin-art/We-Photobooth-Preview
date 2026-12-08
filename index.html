@@ -1858,7 +1858,7 @@ const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov",
 const dparts = () => { const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(cfg.d||""); return m?{y:m[1],m:m[2],d:m[3]}:null; };
 const fmtDate = () => { const p=dparts(); return p ? `${p.d} · ${p.m} · ${p.y}` : (cfg.d||""); };
 const stampText = () => { const p=dparts(); return p ? `'${p.y.slice(2)} ${p.m} ${p.d}` : ""; };
-const footerText = () => cfg.t || EV().thanks;
+const footerText = () => (cfg.t === undefined || cfg.t === null) ? EV().thanks : String(cfg.t);
 
 function hex2rgb(h){ h=h.replace("#",""); if(h.length===3) h=h.split("").map(x=>x+x).join(""); const n=parseInt(h,16); return [(n>>16)&255,(n>>8)&255,n&255]; }
 function mix(a,b,t){ const A=hex2rgb(a),B=hex2rgb(b); return "#"+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,"0")).join(""); }
@@ -2826,8 +2826,8 @@ function drawSheet(c){
     c.setLineDash([]);
     c.restore();
   }
-  if(template){
-    /* Keep the editable footer visible above the barcode labels. */
+  if(template && footerText().trim()){
+    /* The optional footer is omitted completely when the host leaves it blank. */
     c.save();
     c.fillStyle=templateInk;
     c.textAlign="center";c.textBaseline="middle";
@@ -2841,7 +2841,7 @@ function drawSheet(c){
   if(!template && dk!=="stripes" && dk!=="strip" && dk!=="ccd" && dk!=="ccdw" && dk!=="film"){
     c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=f.ink;
     if(dk==="polaroid"){ const pt=names()+" · "+fmtDate(); fitText(c,pt,'600 {s}px Caveat, cursive',52,W-100); c.fillText(pt,W/2,1726); }
-    else if(!(logoOK()&&!state.logoGone)){ fitText(c,footerText(),'italic 500 {s}px "Playfair Display", serif',38,W-240); c.fillText(footerText(),W/2,1724); }
+    else if(footerText().trim() && !(logoOK()&&!state.logoGone)){ fitText(c,footerText(),'italic 500 {s}px "Playfair Display", serif',38,W-240); c.fillText(footerText(),W/2,1724); }
   }
 }
 function setFont(c,o){
@@ -3441,7 +3441,7 @@ function printSign(title,url,foot){
   c.fillStyle=f.ink; c.font='700 78px Quicksand, sans-serif'; c.fillText(title,W/2,560);
   try{ drawQR(c,url,180,680,840); }catch(e){ c.font="40px sans-serif"; c.fillText("QR unavailable",W/2,1000); }
   c.font='500 52px Quicksand, sans-serif'; c.fillText(foot,W/2,1640);
-  c.font='italic 500 38px "Playfair Display", serif'; c.fillText(footerText(),W/2,1730);
+  if(footerText().trim()){ c.font='italic 500 38px "Playfair Display", serif'; c.fillText(footerText(),W/2,1730); }
   printCanvas(s);
 }
 
