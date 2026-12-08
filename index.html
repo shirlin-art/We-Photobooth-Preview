@@ -1606,7 +1606,7 @@ window.qrcode=function(t,l){var d=[],q=null;return{addData:function(s){d.push(s)
   <section style="margin:14px 0;padding:12px;border:1px solid #e5d8ca;border-radius:12px;background:#fffaf6">
 <h4>🖼️ Frame Designer · Upload frame</h4>
 <p class="small-note">Upload a frame for this Event. Choose Transparent PNG, or Green Screen to automatically remove a solid green photo area. Decorations remain on top and the app keeps its normal photo layouts. Each Event has its own frame.</p>
-<div class="frame-template-library" style="margin:12px 0;padding:12px;border:1px solid #e7d7cc;border-radius:10px;background:#fff">
+<div id="frameTemplateLibrary" class="frame-template-library" style="margin:12px 0;padding:12px;border:1px solid #e7d7cc;border-radius:10px;background:#fff">
  <h4 style="margin:0 0 6px">🎞️ Photostrip Template Library</h4>
  <p class="small-note">Choose a ready-made style inspired by your reference designs. Applying a template replaces this event's frame text and decorations; your uploaded frame image is kept.</p>
  <label>Preferred photostrip layout<select id="builtInStripLayout"><option value="strip2">2 photos · Vertical strip</option><option value="strip3" selected>3 photos · Vertical strip</option><option value="strip4">4 photos · Vertical strip</option><option value="strip3x2">2 copies · 3 photos each</option><option value="strip4x2">2 copies · 4 photos each</option></select></label>
@@ -2485,10 +2485,10 @@ function drawBase(){
   } else drawSheet(bc);
   /* Correct layer order: draw the photo/layout first, then the uploaded frame overlay.
      Transparent/green-keyed areas reveal the photos; decorative elements stay above them. */
-  if(cfg.frameMode!=="system" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
+  if(cfg.frameMode==="custom" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
-  if(!["ticket","celebration","minimal"].includes(cfg.frameTemplate) && cfg.frameElementsEnabled!==false){
+  if(cfg.frameMode!=="none" && !["ticket","celebration","minimal"].includes(cfg.frameTemplate) && cfg.frameElementsEnabled!==false){
     if(L && L.tile){
       /* Template decorations use a 1200px design canvas. Repeat them inside
          each 600px strip instead of drawing once across the centre seam. */
@@ -2681,8 +2681,14 @@ $("#frameReset").onclick=()=>{
   updateFrameAdjustUi();saveCfg();renderFrameGuide();baseDirty=true;
   try{redraw();}catch(e){}
 };
+function defaultCustomPhotoZones(){return [{x:30,y:24,w:53,h:28,rotation:-23},{x:66,y:50,w:53,h:28,rotation:-23},{x:35,y:78,w:53,h:28,rotation:45}];}
+function customPhotoSlots(){
+ const zones=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
+ const sx=W/100,sy=H/100;
+ return zones.map(z=>{const w=Math.max(80,Number(z.w)||45)*sx,h=Math.max(80,Number(z.h)||25)*sy,cx=(Number(z.x)||50)*sx,cy=(Number(z.y)||50)*sy;return{x:cx-w/2,y:cy-h/2,w,h,rotation:Number(z.rotation)||0};});
+}
 function drawSheet(c){
-  const f=state.frame, dk=f.deco, template=["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"";
+  const f=state.frame, dk=f.deco, template=cfg.frameMode==="none"?"":(["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"");
   const templateInk=template==="ticket"?"#5b080f":template==="celebration"?"#8c2937":"#392d28";
   const templatePaper=template==="ticket"?"#fff8ed":template==="celebration"?"#fff1df":"#f5f0e8";
   c.clearRect(0,0,W,H);
@@ -2746,14 +2752,14 @@ function drawSheet(c){
   }
   const pad = template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
   const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
-  state.layout.slots().forEach((s,i)=>{
+  (cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():state.layout.slots()).forEach((s,i)=>{
     c.save();
     const cx=s.x+s.w/2, cy=s.y+s.h/2;
-    if(tiltDegrees>0){
+    if(tiltDegrees>0 || Number(s.rotation)){
       /* Alternate the angle for a designed collage; keep small angles on narrow strips. */
       const narrow=s.w>s.h*1.35;
       const pattern=[-1,1,0,-1,1,0];
-      const angle=pattern[i%pattern.length]*tiltDegrees*(narrow?0.35:1)*Math.PI/180;
+      const angle=((Number(s.rotation)||0)+pattern[i%pattern.length]*tiltDegrees*(narrow?0.35:1))*Math.PI/180;
       c.translate(cx,cy);c.rotate(angle);c.translate(-cx,-cy);
       c.shadowColor="rgba(0,0,0,.22)";c.shadowBlur=14;c.shadowOffsetY=5;
     }
@@ -3245,12 +3251,13 @@ function renderFrameGuide(){
   c.save();c.scale(canvas.width/1200,canvas.height/1800);if(cfg.frameElementsEnabled!==false)drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
-  const slots=L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
+  const slots=cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
   const drawSlot=(slot,index,offset)=>{
     const x=(slot.x+offset)*sx,y=slot.y*sy,w=slot.w*sx,h=slot.h*sy;
-    c.save();c.fillStyle="rgba(39,135,216,.16)";c.fillRect(x,y,w,h);
-    c.strokeStyle="#2787d8";c.lineWidth=2;c.strokeRect(x,y,w,h);
-    c.fillStyle="#1769aa";c.font="bold 12px Arial";c.textAlign="left";c.textBaseline="top";c.fillText("PHOTO "+(index+1),x+4,y+4);c.restore();
+    c.save();c.translate(x+w/2,y+h/2);c.rotate((Number(slot.rotation)||0)*Math.PI/180);
+    c.fillStyle="rgba(39,135,216,.16)";c.fillRect(-w/2,-h/2,w,h);
+    c.strokeStyle="#2787d8";c.lineWidth=2;c.strokeRect(-w/2,-h/2,w,h);
+    c.fillStyle="#1769aa";c.font="bold 12px Arial";c.textAlign="left";c.textBaseline="top";c.fillText("PHOTO "+(index+1),-w/2+4,-h/2+4);c.restore();
   };
   slots.forEach((slot,i)=>{drawSlot(slot,i,0);if(L.tile)drawSlot(slot,i,TW);});
   c.save();c.scale(canvas.width/1200,canvas.height/1800);drawFrameSelection(c);c.restore();
@@ -3265,6 +3272,12 @@ function showFrameUi(){
   const customControls=$("#customFrameControls");
   /* Keep upload controls available even while a built-in/system frame is active. */
   if(customControls) customControls.hidden=false;
+  const displayMode=$("#frameDisplayMode");
+  if(displayMode)displayMode.value=cfg.frameMode==="custom"?"custom":cfg.frameMode==="none"?"none":"library";
+  const lib=$("#frameTemplateLibrary"),upload=$("#customFrameControls");
+  if(lib)lib.hidden=cfg.frameMode!=="system";if(upload)upload.hidden=cfg.frameMode!=="custom";
+  const ze=$("#customZoneEditor");if(ze)ze.hidden=cfg.frameMode!=="custom"||!cfg.frameOverlay;
+  renderCustomZoneControls();
   updateFrameAdjustUi();
   refreshFrameElementUi();
   renderFrameGuide();
@@ -3311,6 +3324,22 @@ if(photoRotationInput){
     saveCfg();baseDirty=true;try{redraw();}catch(e){}
   };
 }
+function renderCustomZoneControls(){
+ const z=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
+ const idx=Number($("#zoneSelect")?.value)||0,item=z[idx]||z[0];
+ [["zoneX","x","%"],["zoneY","y","%"],["zoneW","w","%"],["zoneH","h","%"],["zoneR","rotation","°"]].forEach(([id,key,suf])=>{const el=$("#"+id),v=$("#"+id+"Value");if(el&&v){el.value=String(item[key]);v.textContent=item[key]+suf;}});
+}
+$("#frameDisplayMode").onchange=()=>{
+ const mode=$("#frameDisplayMode").value;cfg.frameMode=mode==="custom"?"custom":mode==="none"?"none":"system";
+ if(mode==="custom"&&!cfg.frameOverlay){toast("Upload your PNG frame first.");cfg.frameMode="system";$("#frameDisplayMode").value="library";}
+ saveCfg();showFrameUi();baseDirty=true;try{redraw();}catch(e){}
+};
+$("#zoneSelect").onchange=renderCustomZoneControls;
+[["zoneX","x"],["zoneY","y"],["zoneW","w"],["zoneH","h"],["zoneR","rotation"]].forEach(([id,key])=>{$("#"+id).oninput=()=>{
+ const z=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones(),idx=Number($("#zoneSelect").value)||0;
+ z[idx][key]=Number($("#"+id).value);cfg.customPhotoZones=z;renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
+};});
+$("#zoneReset").onclick=()=>{cfg.customPhotoZones=defaultCustomPhotoZones();renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}};
 $("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";cfg.frameMode="system";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
