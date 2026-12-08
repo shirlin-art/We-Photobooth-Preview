@@ -2751,6 +2751,24 @@ function drawSheet(c){
       [[s.x+m,s.y+m,1,1],[s.x+s.w-m,s.y+m,-1,1],[s.x+m,s.y+s.h-m,1,-1],[s.x+s.w-m,s.y+s.h-m,-1,-1]].forEach(([x,y,sx,sy])=>{ c.beginPath(); c.moveTo(x+sx*L,y); c.lineTo(x,y); c.lineTo(x,y+sy*L); c.stroke(); }); }
     c.restore();
   });
+  if(template==="ticket"){
+    /* Draw ticket perforations and unmistakable semicircle edge cuts last,
+       so photo slots cannot cover the ticket silhouette. */
+    c.save();
+    c.fillStyle=templatePaper;
+    const cutY=[Math.round(H*.34),Math.round(H*.66)];
+    cutY.forEach(y=>{
+      [0,Math.round(W/2),W].forEach(x=>{
+        c.beginPath();c.arc(x,y,18,0,Math.PI*2);c.fill();
+      });
+    });
+    c.strokeStyle="#8a1c25";c.lineWidth=3;c.setLineDash([5,9]);
+    [Math.round(W/2)-12,Math.round(W/2)+12].forEach(x=>{
+      c.beginPath();c.moveTo(x,34);c.lineTo(x,H-34);c.stroke();
+    });
+    c.setLineDash([]);
+    c.restore();
+  }
   if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
   if(!template && dk!=="stripes" && dk!=="strip" && dk!=="ccd" && dk!=="ccdw" && dk!=="film"){
     c.textAlign="center"; c.textBaseline="middle"; c.fillStyle=f.ink;
