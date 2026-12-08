@@ -1,4 +1,4 @@
-const V = "photobooth-v19";
+const V = "photobooth-v20";
 const CORE = ["./", "./index.html", "./station.html", "./lang.js", "./manifest.json", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
