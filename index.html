@@ -3305,7 +3305,7 @@ function applyBuiltInFrameTemplate(kind){
   ]}
  };
  const t=templates[kind];if(!t)return;
- cfg.c=t.color;cfg.frameTemplate=kind;cfg.frameTemplateLayout=layout;cfg.frameElementsEnabled=true;
+ cfg.frameMode="system";cfg.c=t.color;cfg.frameTemplate=kind;cfg.frameTemplateLayout=layout;cfg.frameElementsEnabled=true;
  cfg.frameElements=t.elements.map(el=>({...el,rotation:0,shadow:false,outline:false}));
  selectedFrameElement=0;$("#framePreviewMode").value="strip";
  saveCfg();refreshFrameElementUi();$("#frameElementSelect").value="0";loadFrameElementForm(0);
