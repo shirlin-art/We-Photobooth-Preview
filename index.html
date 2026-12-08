@@ -2732,17 +2732,17 @@ function drawSheet(c){
     c.fillStyle=templateInk;c.font='700 34px "Playfair Display", serif';c.fillText("VINTAGE TICKET",W/2,92);
     c.font='italic 58px "Great Vibes", cursive';c.fillText("✦  "+names()+"  ✦",W/2,190);
     c.font='700 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    c.font='600 28px "Playfair Display", serif';fitText(c,footerText(),'600 {s}px "Playfair Display", serif',28,W-120);c.fillText(footerText(),W/2,H-66);
+    /* Footer is drawn after ticket barcodes to prevent overlap. */
 
   }else if(template==="celebration"){
     c.fillStyle=templateInk;c.font='700 36px "Playfair Display", serif';c.fillText("A DAY TO REMEMBER",W/2,100);
     c.font='italic 56px "Great Vibes", cursive';c.fillText("♥  "+names()+"  ♥",W/2,195);
     c.font='600 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    c.font='600 28px "Playfair Display", serif';fitText(c,footerText(),'600 {s}px "Playfair Display", serif',28,W-120);c.fillText(footerText(),W/2,H-66);
+    /* Footer is drawn after ticket barcodes to prevent overlap. */
   }else if(template==="minimal"){
     c.fillStyle=templateInk;c.font='600 32px "Playfair Display", serif';c.fillText(names(),W/2,130);
     c.font='500 25px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,195);
-    c.font='500 25px Quicksand,sans-serif';fitText(c,footerText(),'500 {s}px Quicksand,sans-serif',25,W-120);c.fillText(footerText(),W/2,H-66);
+    /* Footer is drawn after ticket barcodes to prevent overlap. */
   }else{
     c.fillStyle=f.ink;
     const nm = f.upper ? names().toUpperCase() : names();
@@ -2814,6 +2814,17 @@ function drawSheet(c){
       c.beginPath();c.moveTo(x,34);c.lineTo(x,H-34);c.stroke();
     });
     c.setLineDash([]);
+    c.restore();
+  }
+  if(template){
+    /* Keep the editable footer visible above the barcode labels. */
+    c.save();
+    c.fillStyle=templateInk;
+    c.textAlign="center";c.textBaseline="middle";
+    const footerSize=template==="minimal"?27:30;
+    const footerFont=template==="minimal"?'500 {s}px Quicksand,sans-serif':'600 {s}px "Playfair Display", serif';
+    fitText(c,footerText(),footerFont,footerSize,W-120);
+    c.fillText(footerText(),W/2,H-150);
     c.restore();
   }
   if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
