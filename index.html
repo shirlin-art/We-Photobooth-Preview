@@ -2752,7 +2752,17 @@ function drawSheet(c){
   }
   const pad = template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
   const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
-  (cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():state.layout.slots()).forEach((s,i)=>{
+  const photoSlots=(cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():state.layout.slots()).map(slot=>{
+    const copy={...slot};
+    /* Reserve a dedicated footer band on the Vintage Ticket so the last photo cannot cover its wording. */
+    if(template==="ticket"){
+      const safeBottom=H-270;
+      const overflow=(copy.y+copy.h)-safeBottom;
+      if(overflow>0)copy.h=Math.max(120,copy.h-overflow);
+    }
+    return copy;
+  });
+  photoSlots.forEach((s,i)=>{
     c.save();
     const cx=s.x+s.w/2, cy=s.y+s.h/2;
     if(tiltDegrees>0 || Number(s.rotation)){
@@ -2824,7 +2834,7 @@ function drawSheet(c){
     const footerSize=template==="minimal"?27:30;
     const footerFont=template==="minimal"?'500 {s}px Quicksand,sans-serif':'600 {s}px "Playfair Display", serif';
     fitText(c,footerText(),footerFont,footerSize,W-120);
-    c.fillText(footerText(),W/2,H-150);
+    c.fillText(footerText(),W/2,template==="ticket"?H-190:H-150);
     c.restore();
   }
   if(!template){decoAfter(c,f);drawStampsAndNumbers(c,f);}
