@@ -2502,7 +2502,7 @@ const TFONTS = [
 const TCOLORS = ["#ffffff","#222222","#c98f86","#b8935a","#e0457b","#2b6fd6","#3f8f5f","#ff9a2e","#f5d142","#9b5de5"];
 
 const state = {layout:null, raw:[], shots:[], frame:frameById(cfg.frameId)||THEME, objs:[], sel:null, tab:"stickers", cat:"✍ Names", editText:null, tfont:0, tcolor:"#ffffff", gcolor:"#ffffff",
-  beauty:{on:true, level:60, slim:0}, filter:"none"};
+  beauty:{on:false, level:60, slim:0}, filter:"none"};
 
 /* ================= helpers ================= */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id)); requestAnimationFrame(()=>{fitVF();fitStage();}); }
@@ -2918,28 +2918,13 @@ function waitForVideoFrame(){
   });
 }
 async function capture(i){
-  const track=stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null;
   const w=vid.videoWidth, h=vid.videoHeight;
-  if(!track || track.readyState!=="live" || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
-  const k=Math.min(1,1600/Math.max(w,h)), c=mkCanvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))), x=c.getContext("2d",{alpha:false});
+  if(!vid.srcObject || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
+  const k=Math.min(1,1600/Math.max(w,h)), c=mkCanvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))), x=c.getContext("2d");
   if(!x) throw new Error("Could not prepare the photo.");
-  let frame=null, source=vid;
-  try{
-    // Prefer a fresh frame taken directly from the active camera track.
-    if(typeof ImageCapture==="function"){
-      try{ frame=await new ImageCapture(track).grabFrame(); if(frame&&frame.width&&frame.height) source=frame; }catch(e){}
-    }
-    x.save();
-    if(mirrorOn()){ x.translate(c.width,0); x.scale(-1,1); }
-    x.drawImage(source,0,0,c.width,c.height);
-    x.restore();
-    const pixels=x.getImageData(0,0,c.width,c.height).data;
-    let total=0, peak=0;
-    for(let p=0;p<pixels.length;p+=16){ const y=.299*pixels[p]+.587*pixels[p+1]+.114*pixels[p+2]; total+=y; if(y>peak) peak=y; }
-    const average=total/Math.ceil(pixels.length/16);
-    if(peak<3 || average<1) throw new Error("The camera returned a blank frame. Please check camera access and try again.");
-    setShot(i,c);
-  }finally{ if(frame&&frame.close) frame.close(); }
+  if(mirrorOn()){ x.translate(c.width,0); x.scale(-1,1); }
+  x.drawImage(vid,0,0,c.width,c.height);
+  setShot(i,c);
 }
 /* ---- behind-the-scenes clip: records the camera while the photos are taken (a failure here never affects the photos) ---- */
 let rec=null;
