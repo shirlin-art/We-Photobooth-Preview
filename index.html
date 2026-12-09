@@ -2486,7 +2486,15 @@ function drawBase(){
   /* Correct layer order: draw the photo/layout first, then the uploaded frame overlay.
      Transparent/green-keyed areas reveal the photos; decorative elements stay above them. */
   if(cfg.frameMode==="custom" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
-    drawFrameOverlay(bc,1200,H);
+    if(L && L.tile){
+      /* A tiled print contains two copies of the same strip, so repeat the
+         uploaded single-strip frame at half width on each side. */
+      [0,TW].forEach(offset=>{
+        bc.save();bc.translate(offset,0);bc.scale(.5,1);
+        drawFrameOverlay(bc,1200,H);
+        bc.restore();
+      });
+    } else drawFrameOverlay(bc,1200,H);
   }
   if(cfg.frameMode!=="none" && cfg.frameElementsEnabled!==false){
     if(L && L.tile){
