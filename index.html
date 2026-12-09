@@ -2169,7 +2169,7 @@ function applyPhotoFx(){
 const MODE_FRAME = {clean:"theme", ccd:"ccd", film:"film35", bw:"strip"};
 function setMode(m){
   state.filter = {clean:"none",ccd:"ccd",film:"film",bw:"bw"}[m];
-  state.frame = frameById(MODE_FRAME[m]); cfg.frameId=state.frame.id; cfg.frameElementsEnabled=false; saveCfg(); baseDirty=true; previewFx();
+  state.frame = frameById(MODE_FRAME[m]); cfg.frameId=state.frame.id; cfg.frameTemplate=""; cfg.frameElementsEnabled=false; saveCfg(); baseDirty=true; previewFx();
 }
 function previewFx(){
   const B=state.beauty, L=B.level/100, m=modeOf();
