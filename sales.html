@@ -1,0 +1,111 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We-Photobooth · Your own private QR photobooth</title>
+<meta name="description" content="Guests scan a QR, take retro photobooth strips on their own phone, and every photo goes into your private album. Weddings, birthdays, company events.">
+<style>
+:root{--ink:#3d2b28;--rose:#c98f86;--gold:#b8935a;--ivory:#fbf6ef;--red:#6e1722;--oak:#8a5a34}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.55}
+.w{max-width:960px;margin:auto;padding:0 18px}
+h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.15;margin:0}
+h2{font-size:30px;text-align:center;margin-bottom:8px}.sub{text-align:center;opacity:.7;margin:0 0 28px}
+section{padding:54px 0}
+.btn{display:inline-block;background:linear-gradient(135deg,var(--rose),var(--gold));color:#fff;font-weight:700;text-decoration:none;padding:14px 28px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.btn.alt{background:#fff;color:var(--ink);border:2px solid var(--gold);box-shadow:none}
+nav{position:sticky;top:0;background:rgba(251,246,239,.92);backdrop-filter:blur(8px);z-index:5;border-bottom:1px solid #eadfce}
+nav .w{display:flex;justify-content:space-between;align-items:center;height:56px}nav b{font-family:Georgia,serif;font-size:18px}nav a.btn{padding:8px 18px;font-size:14px}
+.hero{text-align:center;padding:60px 0 40px;background:radial-gradient(circle at 50% 0,#f6d9d6,transparent 70%)}
+.hero h1{font-size:clamp(34px,7vw,56px)}.hero p{font-size:18px;max-width:560px;margin:14px auto 24px;opacity:.85}
+.pill{display:inline-block;background:#fff;border:1px solid #e6d3b8;border-radius:999px;padding:5px 14px;font-size:13px;margin-bottom:14px;color:var(--gold);font-weight:700}
+.strips{display:flex;justify-content:center;gap:16px;margin-top:34px;flex-wrap:wrap}
+.strip{width:96px;background:#fff;padding:8px 8px 20px;box-shadow:0 8px 22px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:6px;transform:rotate(var(--r));text-align:center;font-size:9px;letter-spacing:1px}
+.strip i{display:block;aspect-ratio:4/3;border-radius:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.card{background:#fff;border-radius:18px;padding:20px;box-shadow:0 3px 14px rgba(0,0,0,.07)}
+.card .e{font-size:30px}.card h3{font-size:18px;margin:8px 0 4px}.card p{margin:0;font-size:14px;opacity:.8}
+.steps{counter-reset:s}.steps .card{position:relative;padding-top:34px}.steps .card:before{counter-increment:s;content:counter(s);position:absolute;top:-14px;left:18px;width:30px;height:30px;border-radius:50%;background:var(--gold);color:#fff;font-weight:700;display:grid;place-items:center}
+.styles .card{color:#fff;text-align:center;min-height:130px;display:flex;flex-direction:column;justify-content:flex-end}
+.s1{background:linear-gradient(135deg,#c98f86,#b8935a)}.s2{background:repeating-linear-gradient(95deg,#9a6a40,#8a5a34 6px,#a1713f 12px)}.s3{background:radial-gradient(circle at 50% 0,#a02a3a,#6e1722)}.s4{background:#fff;color:var(--ink)!important;border:2px dashed #aaa}
+.styles h3,.styles p{color:inherit}
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;align-items:stretch}
+.plan{background:#fff;border-radius:20px;padding:24px;box-shadow:0 3px 14px rgba(0,0,0,.08);display:flex;flex-direction:column;border:2px solid transparent}
+.plan.pop{border-color:var(--gold);transform:scale(1.02)}
+.plan h3{font-size:22px}.amt{font-size:38px;font-weight:800;margin:8px 0 0;font-family:Georgia,serif}.amt s{font-size:18px;opacity:.45;font-weight:400}
+.plan ul{list-style:none;padding:0;margin:14px 0 20px;flex:1}.plan li{padding:5px 0 5px 24px;position:relative;font-size:14px}.plan li:before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+.plan .btn{text-align:center}.tag{font-size:12px;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+details{background:#fff;border-radius:14px;padding:14px 18px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.05)}summary{font-weight:700;cursor:pointer}details p{margin:8px 0 0;font-size:15px;opacity:.85}
+.cta{background:linear-gradient(135deg,#6e1722,#3d2b28);color:#fff;text-align:center;border-radius:24px;padding:44px 20px}.cta h2{color:#fff}
+footer{text-align:center;padding:30px 0 50px;font-size:13px;opacity:.6}
+.demo{display:block;max-width:300px;margin:0 auto;border-radius:24px;box-shadow:0 14px 40px rgba(0,0,0,.25);border:6px solid #222}
+</style></head><body>
+<nav><div class="w"><b>📸 We-Photobooth</b><a class="btn" id="navOrder" href="#order">Order</a></div></nav>
+
+<header class="hero"><div class="w">
+<span class="pill">✨ Founding price — first 10 events only</span>
+<h1>Your own photobooth.<br>On every guest's phone.</h1>
+<p>Guests scan one QR code, pick a frame, take retro photobooth strips, and every photo lands in your private album. No app. No queue. No hardware to rent.</p>
+<a class="btn" href="#price">See prices</a> &nbsp; <a class="btn alt" id="demoBtn" href="index.html">Try the demo</a>
+<div class="strips">
+<div class="strip" style="--r:-6deg"><i style="background:#f6d9d6"></i><i style="background:#e8c3a5"></i><i style="background:#d9a79e"></i>FOREVER</div>
+<div class="strip" style="--r:3deg;background:#6e1722;color:#e7c98b"><i style="background:#8c2a38"></i><i style="background:#a63a49"></i><i style="background:#7a1d2a"></i>BOOTH</div>
+<div class="strip" style="--r:-3deg;background:#f4e9dc"><i style="background:#c9a77d"></i><i style="background:#b8935a"></i><i style="background:#a1713f"></i>SCRAPBOOK</div>
+</div></div></header>
+
+<section><div class="w"><h2>How it works</h2><p class="sub">Three minutes for you. Zero effort for your guests.</p>
+<div class="grid steps">
+<div class="card"><div class="e">📱</div><h3>Scan</h3><p>Guests scan the QR on your table sign. It opens in their phone browser.</p></div>
+<div class="card"><div class="e">🎞️</div><h3>Snap</h3><p>Pick a frame, strike a pose. 2, 3 or 4 photos with a countdown, like a real booth.</p></div>
+<div class="card"><div class="e">💌</div><h3>Keep</h3><p>Save to phone, share, or get it printed. Every strip is added to your private album.</p></div>
+</div></div></section>
+
+<section style="background:#fff"><div class="w"><h2>Pick your booth style</h2><p class="sub">Each event gets its own look: your names, date, colours and message.</p>
+<div class="grid styles">
+<div class="card s1"><h3>Classic</h3><p>Soft, pretty, any theme</p></div>
+<div class="card s2"><h3>Oak wood booth</h3><p>Retro camera on a tripod</p></div>
+<div class="card s3"><h3>Red curtain</h3><p>Glowing marquee, gold trim</p></div>
+<div class="card s4"><h3>Sketch</h3><p>Hand-drawn doodle fun</p></div>
+</div></div></section>
+
+<section><div class="w"><h2>What you get</h2><p class="sub">Everything for one event, ready before the day.</p>
+<div class="grid">
+<div class="card"><div class="e">🔒</div><h3>Private link + QR</h3><p>Made just for your event. Only people you share it with can join.</p></div>
+<div class="card"><div class="e">🖼️</div><h3>Private album</h3><p>All guest photos in one place, with the two-strip print version ready.</p></div>
+<div class="card"><div class="e">🎨</div><h3>Your names &amp; look</h3><p>Names, date, colours, message and booth style set for you.</p></div>
+<div class="card"><div class="e">🌏</div><h3>3 languages</h3><p>English, 中文 and Bahasa Malaysia for all your guests.</p></div>
+<div class="card"><div class="e">🖨️</div><h3>Print-ready</h3><p>Works with your own printer, 4×6 two-strip sheets cut in half.</p></div>
+<div class="card"><div class="e">💬</div><h3>Real human support</h3><p>Questions? WhatsApp me. I reply fast.</p></div>
+</div></div></section>
+
+<section id="price" style="background:#fff"><div class="w"><h2>Simple prices</h2><p class="sub">One price per event. No subscription. No hidden fees.</p>
+<div class="price">
+<div class="plan"><span class="tag">Starter</span><h3>Digital Link</h3><div class="amt"><s>RM159</s> RM<span data-p="1">99</span></div>
+<ul><li>Private guest link + QR code</li><li>Your names, date &amp; colour</li><li>Private photo album</li><li>Album kept 30 days</li><li>Setup guide by WhatsApp</li></ul><a class="btn order" data-plan="Starter">Choose Starter</a></div>
+<div class="plan pop"><span class="tag">⭐ Most popular</span><h3>Wedding</h3><div class="amt"><s>RM299</s> RM<span data-p="2">199</span></div>
+<ul><li>Everything in Starter</li><li>Any booth style (oak, red curtain, sketch…)</li><li>Custom marquee &amp; tagline</li><li>Photo wall + print station link</li><li>Album kept 3 months</li><li>I test it with you before the day</li></ul><a class="btn order" data-plan="Wedding">Choose Wedding</a></div>
+<div class="plan"><span class="tag">Premium</span><h3>Full Service</h3><div class="amt"><s>RM499</s> RM<span data-p="3">349</span></div>
+<ul><li>Everything in Wedding</li><li>Custom frame with your own design</li><li>Table-sign QR artwork</li><li>WhatsApp support on the day</li><li>Album kept 6 months</li><li>Photos handed over after the event</li></ul><a class="btn order" data-plan="Full Service">Choose Premium</a></div>
+</div>
+<p class="sub" style="margin-top:20px">Birthday, company event or party? Same prices. Need more than one event? Ask for a bundle.</p></div></section>
+
+<section><div class="w" style="max-width:700px"><h2>Questions</h2><p class="sub">Quick answers.</p>
+<details><summary>Do guests need to download an app?</summary><p>No. They scan the QR and it opens in their normal phone browser (Safari or Chrome).</p></details>
+<details><summary>Do I need a printer?</summary><p>No, the digital link works on its own. If you want prints at the event, you can use your own printer or a printing service with our print-ready sheets.</p></details>
+<details><summary>Who can see our photos?</summary><p>Only people who have your link. Each event has its own album, so nothing mixes with other events.</p></details>
+<details><summary>How many photos or guests?</summary><p>Plenty for a normal wedding or party. If you expect a very large crowd, tell me and I'll plan for it.</p></details>
+<details><summary>How long does setup take?</summary><p>Usually within 1 working day after you order. Last-minute? Message me.</p></details>
+<details><summary>What if the venue has bad WiFi?</summary><p>Guests can use their own mobile data. The booth needs internet to save photos to the album.</p></details>
+<details><summary>Can I change names or date later?</summary><p>Yes, before your event, one free change.</p></details>
+</div></section>
+
+<section id="order"><div class="w"><div class="cta"><h2>Ready for your day?</h2><p style="opacity:.85;max-width:480px;margin:10px auto 22px">Message me your event type, date and preferred style. I'll send the details and set everything up.</p>
+<a class="btn" id="waBtn" href="#">💬 Order on WhatsApp</a></div></div></section>
+<footer>© We-Photobooth · Made with love in Malaysia</footer>
+
+<script>
+/* ====== EDIT THESE ====== */
+const WHATSAPP="60123456789";   /* your number: country code, no + or spaces */
+const DEMO_URL="index.html";    /* link to your demo booth */
+/* ======================== */
+const wa=(plan)=>"https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent("Hi! I'd like the "+(plan||"photobooth")+" package. Event type: \nDate: \nStyle I like: ");
+document.getElementById("waBtn").href=wa();
+document.querySelectorAll(".order").forEach(a=>{ a.href=wa(a.dataset.plan); a.target="_blank"; });
+document.getElementById("demoBtn").href=DEMO_URL;
+</script></body></html>
