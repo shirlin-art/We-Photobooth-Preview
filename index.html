@@ -2918,24 +2918,28 @@ function waitForVideoFrame(){
   });
 }
 async function capture(i){
+  const track=stream&&stream.getVideoTracks?stream.getVideoTracks()[0]:null;
   const w=vid.videoWidth, h=vid.videoHeight;
-  if(!vid.srcObject || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
+  if(!track || track.readyState!=="live" || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
   const k=Math.min(1,1600/Math.max(w,h)), c=mkCanvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))), x=c.getContext("2d",{alpha:false});
   if(!x) throw new Error("Could not prepare the photo.");
-  let source=vid, bitmap=null;
+  let frame=null, source=vid;
   try{
-    if(typeof createImageBitmap==="function"){
-      bitmap=await createImageBitmap(vid);
-      if(bitmap && bitmap.width && bitmap.height) source=bitmap;
+    // Prefer a fresh frame taken directly from the active camera track.
+    if(typeof ImageCapture==="function"){
+      try{ frame=await new ImageCapture(track).grabFrame(); if(frame&&frame.width&&frame.height) source=frame; }catch(e){}
     }
     x.save();
     if(mirrorOn()){ x.translate(c.width,0); x.scale(-1,1); }
     x.drawImage(source,0,0,c.width,c.height);
     x.restore();
-    const sample=x.getImageData(Math.floor(c.width/2),Math.floor(c.height/2),1,1).data;
-    if(sample[3]===0) throw new Error("Camera frame was empty. Please try again.");
+    const pixels=x.getImageData(0,0,c.width,c.height).data;
+    let total=0, peak=0;
+    for(let p=0;p<pixels.length;p+=16){ const y=.299*pixels[p]+.587*pixels[p+1]+.114*pixels[p+2]; total+=y; if(y>peak) peak=y; }
+    const average=total/Math.ceil(pixels.length/16);
+    if(peak<3 || average<1) throw new Error("The camera returned a blank frame. Please check camera access and try again.");
     setShot(i,c);
-  }finally{ if(bitmap) bitmap.close(); }
+  }finally{ if(frame&&frame.close) frame.close(); }
 }
 /* ---- behind-the-scenes clip: records the camera while the photos are taken (a failure here never affects the photos) ---- */
 let rec=null;
