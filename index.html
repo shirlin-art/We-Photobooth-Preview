@@ -2608,7 +2608,7 @@ function slimWarp(raw,k){
   a.putImageData(out,0,0); return a.canvas;
 }
 function processShot(raw0){
-  const fx=state.filter, B=state.beauty, useB=B.on && B.level>0, slim=(B.slim||0)/100;
+  const fx=state.filter, lk=(LOOKS[fx]&&LOOKS[fx].p)||null, B=state.beauty, useB=B.on && B.level>0, slim=(B.slim||0)/100;
   if(!useB && fx==="none" && slim<=0) return raw0;
   const raw = slim>0 ? slimWarp(raw0,slim) : raw0;
   const w=raw.width, h=raw.height, c=mkCanvas(w,h), x=c.getContext("2d",{willReadFrequently:true});
