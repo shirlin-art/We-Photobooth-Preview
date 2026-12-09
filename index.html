@@ -4007,7 +4007,7 @@ function startEject(){
 $("#againBtn").onclick = () => {
   resetBtsSession();
   state.layout=null; state.raw=[]; state.shots=[]; state.objs=[]; state.sel=null; state.editText=null; state.logoGone=false; lastUploadKey="";
-  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:true,level:60,slim:0}; show("sWelcome");
+  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:false,level:60,slim:0}; show("sWelcome");
 };
 
 function applyStyle(){ document.body.classList.toggle("st-wood",cfg.st==="wood"||cfg.st==="red"); document.body.classList.toggle("st-red",cfg.st==="red"); document.body.classList.toggle("st-oak",cfg.st==="wood"); document.body.classList.toggle("st-sketch",cfg.st==="sketch");
