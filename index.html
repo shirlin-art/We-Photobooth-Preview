@@ -3284,7 +3284,10 @@ function renderFrameGuide(){
     if(L.tile){[0,TW].forEach(offset=>{c.save();c.translate(offset*sxGuide,0);c.scale(.5*sxGuide,syGuide);drawFrameOverlay(c,1200,1800);c.restore();});}
     else {c.save();c.scale(sxGuide,syGuide);drawFrameOverlay(c,1200,1800);c.restore();}
   }else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
-  c.save();c.scale(canvas.width/1200,canvas.height/1800);if(cfg.frameElementsEnabled!==false)drawFrameElements(c);c.restore();
+  if(cfg.frameElementsEnabled!==false){
+    if(L.tile){[0,TW].forEach(offset=>{c.save();c.translate(offset*sxGuide,0);c.scale(.5*sxGuide,syGuide);drawFrameElements(c);c.restore();});}
+    else{c.save();c.scale(sxGuide,syGuide);drawFrameElements(c);c.restore();}
+  }
   let slots;
   if(cfg.frameMode==="custom"&&cfg.frameOverlay){
     const previousWidth=W;
