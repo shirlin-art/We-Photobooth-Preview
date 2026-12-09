@@ -3712,6 +3712,39 @@ function frameThumb(f){
   return c;
 }
 function stickerGrid(list, make){ const em=document.createElement("div"); em.className="emojis"; list.forEach(e=>{ const b=document.createElement("button"); b.textContent=e; b.onclick=()=>make(e); em.append(b); }); return em; }
+const BSL=[["sm","Smooth"],["co","Conceal"],["cl","Clarify"]];
+function beautyControls(live,onChange){
+  const B=state.beauty, box=document.createElement("div"); box.className="bctl";
+  const top=document.createElement("label"); top.className="bsw";
+  const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=B.on;
+  top.append(cb,tr("✨ Beauty")); box.append(top);
+  const ranges=[];
+  BSL.forEach(([key,label])=>{
+    const row=document.createElement("div"), name=document.createElement("span"), slider=document.createElement("input"), value=document.createElement("b");
+    row.className="brow"; name.textContent=tr(label); slider.type="range"; slider.min=0; slider.max=100; slider.step=5;
+    slider.value=B[key]||0; slider.disabled=!B.on; value.textContent=slider.value; ranges.push(slider);
+    slider.oninput=()=>{B[key]=+slider.value;value.textContent=slider.value;if(live)onChange();};
+    slider.onchange=()=>{B[key]=+slider.value;onChange();};
+    row.append(name,slider,value); box.append(row);
+  });
+  const toneLabel=document.createElement("div"); toneLabel.className="tlab"; toneLabel.textContent=tr("Skin tone");
+  const tones=document.createElement("div"); tones.className="trow";
+  SKT.forEach((tone,i)=>{
+    const chip=document.createElement("button"); chip.type="button";
+    chip.className="tchip"+((B.tone||0)===i?" on":""); chip.textContent=tr(tone[0]);
+    chip.onclick=()=>{B.tone=i;tones.querySelectorAll(".tchip").forEach((el,j)=>el.classList.toggle("on",j===i));onChange();};
+    tones.append(chip);
+  });
+  cb.onchange=()=>{B.on=cb.checked;ranges.forEach(el=>el.disabled=!B.on);onChange();};
+  box.append(toneLabel,tones); return box;
+}
+$("#bBtn").onclick=()=>{
+  const body=$("#bPanelBody"); body.innerHTML="";
+  body.append(beautyControls(true,()=>{previewFx();}));
+  $("#bPanel").classList.add("on");
+};
+$("#bClose").onclick=()=>$("#bPanel").classList.remove("on");
+
 function renderTabs(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===state.tab));
   const body=$("#tabBody"), keep=body.scrollTop; body.innerHTML="";
