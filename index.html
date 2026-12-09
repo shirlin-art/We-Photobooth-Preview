@@ -2241,11 +2241,24 @@ function deleteEvent(id){
   const store=readEventStore();if(store.events.length<=1){toast("Keep at least one event.");return;}
   const rec=store.events.find(e=>e.id===id);if(!rec||!confirm('Delete "'+(rec.name||"this event")+'"? Its saved settings will be removed from this device.'))return;
   store.events=store.events.filter(e=>e.id!==id);
-  if(store.activeEventId===id){const next=store.events[0];store.activeEventId=next.id;activeEventId=next.id;Object.assign(cfg,DEF,next.config||{});
+  if(store.activeEventId===id){
+    const next=store.events[0];store.activeEventId=next.id;activeEventId=next.id;
+    Object.assign(cfg,DEF,next.config||{});
+    cfg.frameOverlay=(next.config&&next.config.frameOverlay)||"";
+    cfg.frameWindow=(next.config&&next.config.frameWindow)||"";
+    cfg.frameScale=Number(next.config&&next.config.frameScale)||100;
+    cfg.frameX=Number(next.config&&next.config.frameX)||0;
+    cfg.frameY=Number(next.config&&next.config.frameY)||0;
+    cfg.frameElements=Array.isArray(next.config&&next.config.frameElements)?next.config.frameElements:[];
+    cfg.frameId=(next.config&&next.config.frameId)||"theme";
+    cfg.frameElementsEnabled=next.config&&next.config.frameElementsEnabled!==false;
+    state.frame=frameById(cfg.frameId)||THEME;
     try{localStorage.setItem(ACTIVE_EVENT_KEY,next.id);localStorage.setItem("pbcfg2",JSON.stringify(cfg));}catch(e){}
-    activeCustomThemeId="";applyTheme();refreshHost();
+    activeCustomThemeId="";applyTheme();showFrameUi();
   }
-  writeEventStore(store);renderEventList();toast("Event removed from this device.");
+  writeEventStore(store);
+  if(store.activeEventId===activeEventId)openHost();
+  renderEventList();toast("Event removed from this device.");
 }
 function renderEventList(){
   const root=$("#eventList");if(!root)return;const store=readEventStore();root.innerHTML="";
