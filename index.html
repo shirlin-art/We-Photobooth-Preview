@@ -2902,6 +2902,21 @@ function setShot(i, raw){
 const mirrorOn = () => facing==="user" && cfg.mir!=="0";
 function applyMirror(){ const tf=mirrorOn()?"scaleX(-1)":"none"; vid.style.transform=tf; pv.style.transform=tf; pvgl.style.transform=tf;
   const b=$("#mirBtn"); if(b){ b.textContent=cfg.mir==="0"?"🪞 Mirror: off":"🪞 Mirror: on"; b.style.display=facing==="user"?"":"none"; } }
+function waitForVideoFrame(){
+  return new Promise((resolve,reject)=>{
+    if(!vid.srcObject || vid.readyState<2 || !vid.videoWidth || !vid.videoHeight) return reject(new Error("Camera frame is not ready. Please try again."));
+    let done=false, timer;
+    const finish=err=>{ if(done)return; done=true; clearTimeout(timer); if(err) reject(err); else resolve(); };
+    timer=setTimeout(()=>finish(new Error("Camera is taking too long to prepare. Please try again.")),2500);
+    if(typeof vid.requestVideoFrameCallback==="function"){
+      vid.requestVideoFrameCallback(()=>finish());
+    }else{
+      const before=vid.currentTime;
+      const check=()=>{ if(vid.currentTime!==before) finish(); else if(!done) requestAnimationFrame(check); };
+      requestAnimationFrame(check);
+    }
+  });
+}
 function capture(i){
   const w=vid.videoWidth, h=vid.videoHeight;
   if(!vid.srcObject || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
@@ -3021,6 +3036,8 @@ async function runShoot(){
       fitVF(); updateCamUI();
       for(let n=(burst&&!first)?2:3;n>0;n--){ $("#count").textContent=n; $("#count").classList.add("on"); sfx("tick"); await sleep(burst?(first?800:650):900); if(my!==token) return; }
       first=false; $("#count").classList.remove("on");
+      await waitForVideoFrame();
+      if(my!==token) return;
       const i=pending[0]; capture(i); pending.shift(); flash(); sfx("shutter"); renderThumbs(); previewFx();
       await sleep(burst?450:1000); if(my!==token) return;
     }
