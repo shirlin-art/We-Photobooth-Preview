@@ -2572,7 +2572,7 @@ const BP=new Float32Array(3);
 /* skin tone presets, measured against reference phone photos: name, brightness (0-255 luma), red shift, yellow shift, extra smoothing, shine tamer, glow */
 const SKT=[["Original",0,0,0,0,0,0],["Natural",2.7,-1.5,.6,.04,0,0],["Classic",1.5,.5,-1.5,0,0,0],["Flawless",11,-2.4,.9,.10,0,.10],["Matte",2.8,-1,.5,.05,.25,0],["Glossy",1,-.9,.5,.14,0,.30],["Radiance",1.8,-1.2,.4,.32,0,.25]];
 const SKP=new Float32Array(8);   /* smooth, conceal, clarify, dY, dRed, dYellow, shine, glow */
-function setSkin(B){ const t=SKT[B.tone||0]; SKP[0]=Math.min(.95,.8*(B.sm||0)/100+t[4]); SKP[1]=(B.co||0)/100; SKP[2]=(B.cl||0)/100; SKP[3]=t[1]; SKP[4]=t[2]; SKP[5]=t[3]; SKP[6]=t[5]; SKP[7]=t[6]; }
+function setSkin(B){ const t=SKT[B.tone||0]; SKP[0]=Math.min(.55,.38*(B.sm||0)/100+t[4]); SKP[1]=(B.co||0)/100; SKP[2]=(B.cl||0)/100; SKP[3]=t[1]; SKP[4]=t[2]; SKP[5]=t[3]; SKP[6]=t[5]; SKP[7]=t[6]; }
 const skinOn = B => !!B.on && ((B.sm||0)>0 || (B.co||0)>0 || (B.cl||0)>0 || (B.tone||0)>0);
 function beautyPx(r,g,b,t1r,t1g,t1b,t2r,t2g,t2b){
   const sm=SKP[0], co=SKP[1], cl=SKP[2];
@@ -2582,7 +2582,7 @@ function beautyPx(r,g,b,t1r,t1g,t1b,t2r,t2g,t2b){
   const dcb=(cb+24)/26, dcr=(cr-24)/22, e=1.5-(dcb*dcb+dcr*dcr), skin=e<0?0:e>1?1:e;
   const dY=(Y-YT)/60, dC=(Math.abs(cb-cbT)+Math.abs(cr-crT))/40;
   const kY=sm*(.04+.96*skin)*Math.exp(-dY*dY);
-  let kC=(.5*sm+.7*co)*(.06+.94*skin)*Math.exp(-dC*dC); if(kC>.9) kC=.9;
+  let kC=(.22*sm+.35*co)*(.06+.94*skin)*Math.exp(-dC*dC); if(kC>.65) kC=.65;
   let y=Y+(YT-Y)*kY;
   if(co>0){const dk=YT-Y;if(dk>0)y+=co*.5*Math.min(dk,22)*skin;y+=3.2*co*skin;}
   if(cl>0)y+=.32*cl*(Y-YT)*(.4+.6*skin)+.18*cl*(y-128)*skin-12*cl*skin;
@@ -2622,7 +2622,7 @@ function processShot(raw0){
     const b=mkCanvas(w,h), bx=b.getContext("2d",{willReadFrequently:true}); bx.imageSmoothingQuality="high"; bx.drawImage(s,0,0,w,h);
     return bx.getImageData(0,0,w,h).data;
   };
-  if(useB){ b1=blurData(128); b2=blurData(64); }
+  if(useB){ b1=blurData(256); b2=blurData(128); }
   const vigR=Math.hypot(w/2,h/2);
   for(let yy=0,i=0; yy<h; yy++){
     for(let xx=0; xx<w; xx++, i+=4){
@@ -2718,7 +2718,7 @@ function pvLoop(ts){
   if(pv.width!==pw||pv.height!==ph){ pv.width=pw; pv.height=ph; }
   const vw=vid.videoWidth, vh=vid.videoHeight, k=Math.max(pw/vw,ph/vh), sw=pw/k, sh=ph/k;
   pvx.drawImage(vid,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,pw,ph);
-  const img=pvx.getImageData(0,0,pw,ph), d=img.data, b1=pvBlur(0,128,pw,ph), b2=pvBlur(1,64,pw,ph);
+  const img=pvx.getImageData(0,0,pw,ph), d=img.data, b1=pvBlur(0,256,pw,ph), b2=pvBlur(1,128,pw,ph);
   for(let i=0;i<d.length;i+=4){ beautyPx(d[i],d[i+1],d[i+2],b1[i],b1[i+1],b1[i+2],b2[i],b2[i+1],b2[i+2]); d[i]=BP[0]; d[i+1]=BP[1]; d[i+2]=BP[2]; }
   pvx.putImageData(img,0,0);
   const dt=performance.now()-t0; if(dt>45&&pvW>240) pvW=Math.max(240,Math.round(pvW*.85)); else if(dt<18&&pvW<520) pvW=Math.min(520,Math.round(pvW*1.1));   /* keeps the preview smooth on slower phones */
