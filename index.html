@@ -2033,14 +2033,14 @@ body.st-oak #sCam #camStage .picBadge{top:auto;bottom:6px;right:-6px}
 <div class="frame-preview-tools"><label>Preview format<select id="framePreviewMode"><option value="4r">4R · 4 × 6 inch</option><option value="strip">Photo Strip · 2 copies</option></select></label><label>Photo layout<select id="framePreviewLayout"></select></label></div>
 <div id="customZoneEditor" style="margin:12px 0;padding:12px;border:1px solid #e5d8ca;border-radius:10px;background:#fffaf6">
  <h4 style="margin:0 0 6px">📐 Custom Photo Zone Editor</h4>
- <p class="small-note">Adjust each photo opening to match the tilted transparent areas in your uploaded frame. Values are saved per event.</p>
+ <p class="small-note">Photo windows (transparent or green areas) are found automatically when you upload. Guests then get one layout that matches your frame. Use the sliders only to fine-tune. Values are saved per event.</p>
  <label>Photo opening<select id="zoneSelect"><option value="0">Photo 1</option><option value="1">Photo 2</option><option value="2">Photo 3</option></select></label>
  <label>Horizontal position <strong id="zoneXValue"></strong><input id="zoneX" type="range" min="0" max="100" step="1"></label>
  <label>Vertical position <strong id="zoneYValue"></strong><input id="zoneY" type="range" min="0" max="100" step="1"></label>
- <label>Width <strong id="zoneWValue"></strong><input id="zoneW" type="range" min="10" max="90" step="1"></label>
- <label>Height <strong id="zoneHValue"></strong><input id="zoneH" type="range" min="10" max="60" step="1"></label>
- <label>Rotation <strong id="zoneRValue"></strong><input id="zoneR" type="range" min="-45" max="45" step="1"></label>
- <button class="btn alt small" id="zoneReset" type="button">Reset photo zones</button>
+ <label>Width <strong id="zoneWValue"></strong><input id="zoneW" type="range" min="5" max="100" step="1"></label>
+ <label>Height <strong id="zoneHValue"></strong><input id="zoneH" type="range" min="5" max="100" step="1"></label>
+ <label>Rotation <strong id="zoneRValue"></strong><input id="zoneR" type="range" min="-45" max="45" step="0.5"></label>
+ <div class="btnrow"><button class="btn small" id="zoneDetect" type="button">🔍 Auto-detect photo windows</button><button class="btn alt small" id="zoneReset" type="button">Reset photo zones</button></div>
 </div>
 <div class="frame-adjust-tools">
  <label>Frame size <strong id="frameScaleValue">100%</strong><input id="frameScale" type="range" min="70" max="130" step="1" value="100"></label>
@@ -2422,29 +2422,35 @@ function applyTheme(){
 const cloudOn = () => !!(cfg.cn && cfg.up);
 
 /* ================= layouts ================= */
-const AX=60, AY=280, AW=1080, AH=1400, G=30;
+const AX=60, AY=280, AW=1080, AH0=1400, G=30;
+/* Built-in templates reserve a footer band, so the photo area ends higher. Every layout is sized from this,
+   which keeps all photos in a strip the same size (the last one is no longer squeezed) and keeps the camera preview shape = final shape. */
+function areaH(){
+  const t=(typeof cfg!=="undefined"&&cfg.frameMode==="system")?cfg.frameTemplate:"";
+  return (t==="ticket"?1530:(t==="celebration"||t==="minimal")?1600:AY+AH0)-AY;
+}
 const LAYOUTS = [
-  {id:"grid4", name:"2 × 2", sub:"4 photos", n:4, slots:()=>{const w=(AW-G)/2,h=(AH-G)/2;
+  {id:"grid4", name:"2 × 2", sub:"4 photos", n:4, slots:()=>{const w=(AW-G)/2,h=(areaH()-G)/2;
     return [[AX,AY],[AX+w+G,AY],[AX,AY+h+G],[AX+w+G,AY+h+G]].map(([x,y])=>({x,y,w,h}));}},
-  {id:"strip2", name:"Strip of 2", sub:"2 photos", n:2, slots:()=>{const h=(AH-G)/2;
+  {id:"strip2", name:"Strip of 2", sub:"2 photos", n:2, slots:()=>{const h=(areaH()-G)/2;
     return [0,1].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
-  {id:"strip3", name:"Strip of 3", sub:"3 photos", n:3, slots:()=>{const h=(AH-2*G)/3;
+  {id:"strip3", name:"Strip of 3", sub:"3 photos", n:3, slots:()=>{const h=(areaH()-2*G)/3;
     return [0,1,2].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
-  {id:"strip4", name:"Strip of 4", sub:"4 photos", n:4, slots:()=>{const h=(AH-3*G)/4;
+  {id:"strip4", name:"Strip of 4", sub:"4 photos", n:4, slots:()=>{const h=(areaH()-3*G)/4;
     return [0,1,2,3].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
-  {id:"single", name:"1 photo", sub:"1 big photo", n:1, slots:()=>[{x:AX,y:AY,w:AW,h:AH}]},
-  {id:"square", name:"Square 1 × 1", sub:"1 square photo", n:1, slots:()=>[{x:AX,y:AY+(AH-AW)/2,w:AW,h:AW}]},
-  {id:"strip3x2", name:"2 strips · 3 photos", sub:"3 square photos ×2, cut in half", n:3, tile:true, slots:()=>{const s=450,g=30,x=(TW-s)/2;
+  {id:"single", name:"1 photo", sub:"1 big photo", n:1, slots:()=>[{x:AX,y:AY,w:AW,h:areaH()}]},
+  {id:"square", name:"Square 1 × 1", sub:"1 square photo", n:1, slots:()=>[{x:AX,y:AY+(areaH()-AW)/2,w:AW,h:AW}]},
+  {id:"strip3x2", name:"2 strips · 3 photos", sub:"3 square photos ×2, cut in half", n:3, tile:true, slots:()=>{const g=30,s=Math.min(450,(areaH()+AY-275-2*g)/3),x=(TW-s)/2;
     return [0,1,2].map(i=>({x,y:275+i*(s+g),w:s,h:s}));}},
-  {id:"strip4x2", name:"2 strips · 4 photos", sub:"4 square photos ×2, cut in half", n:4, tile:true, slots:()=>{const s=336,g=24,x=(TW-s)/2;
+  {id:"strip4x2", name:"2 strips · 4 photos", sub:"4 square photos ×2, cut in half", n:4, tile:true, slots:()=>{const g=24,s=Math.min(336,(areaH()+AY-272-3*g)/4),x=(TW-s)/2;
     return [0,1,2,3].map(i=>({x,y:272+i*(s+g),w:s,h:s}));}},
-  {id:"duo", name:"2 photos", sub:"2 tall photos", n:2, slots:()=>{const h=(AH-G)/2; return [0,1].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
-  {id:"grid6", name:"2 × 3", sub:"6 photos", n:6, slots:()=>{const w=(AW-G)/2,h=(AH-2*G)/3; const o=[]; for(let r=0;r<3;r++) for(let q=0;q<2;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
-  {id:"grid6b", name:"3 × 2", sub:"6 photos", n:6, slots:()=>{const w=(AW-2*G)/3,h=(AH-G)/2; const o=[]; for(let r=0;r<2;r++) for(let q=0;q<3;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
-  {id:"grid8", name:"2 × 4", sub:"8 photos", n:8, slots:()=>{const w=(AW-G)/2,h=(AH-3*G)/4; const o=[]; for(let r=0;r<4;r++) for(let q=0;q<2;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
-  {id:"grid9", name:"3 × 3", sub:"9 photos", n:9, slots:()=>{const w=(AW-2*G)/3,h=(AH-2*G)/3; const o=[]; for(let r=0;r<3;r++) for(let q=0;q<3;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
+  {id:"duo", name:"2 photos", sub:"2 tall photos", n:2, slots:()=>{const h=(areaH()-G)/2; return [0,1].map(i=>({x:AX,y:AY+i*(h+G),w:AW,h}));}},
+  {id:"grid6", name:"2 × 3", sub:"6 photos", n:6, slots:()=>{const w=(AW-G)/2,h=(areaH()-2*G)/3; const o=[]; for(let r=0;r<3;r++) for(let q=0;q<2;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
+  {id:"grid6b", name:"3 × 2", sub:"6 photos", n:6, slots:()=>{const w=(AW-2*G)/3,h=(areaH()-G)/2; const o=[]; for(let r=0;r<2;r++) for(let q=0;q<3;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
+  {id:"grid8", name:"2 × 4", sub:"8 photos", n:8, slots:()=>{const w=(AW-G)/2,h=(areaH()-3*G)/4; const o=[]; for(let r=0;r<4;r++) for(let q=0;q<2;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
+  {id:"grid9", name:"3 × 3", sub:"9 photos", n:9, slots:()=>{const w=(AW-2*G)/3,h=(areaH()-2*G)/3; const o=[]; for(let r=0;r<3;r++) for(let q=0;q<3;q++) o.push({x:AX+q*(w+G),y:AY+r*(h+G),w,h}); return o;}},
   {id:"booth4x2", name:"Booth strips ×2 · 4 photos", sub:"classic photobooth strips ×2, cut in half", n:4, tile:true, slots:()=>{const w=520,h=400,g=20,x=(TW-w)/2; return [0,1,2,3].map(i=>({x,y:44+i*(h+g),w,h}));}},
-  {id:"hero", name:"1 big + 2", sub:"3 photos", n:3, slots:()=>{const bh=860,sh=AH-bh-G,w=(AW-G)/2;
+  {id:"hero", name:"1 big + 2", sub:"3 photos", n:3, slots:()=>{const bh=Math.round(areaH()*.614),sh=areaH()-bh-G,w=(AW-G)/2;
     return [{x:AX,y:AY,w:AW,h:bh},{x:AX,y:AY+bh+G,w,h:sh},{x:AX+w+G,y:AY+bh+G,w,h:sh}];}}
 ];
 
@@ -2544,20 +2550,22 @@ const modeOf = () => state.filter==="none" ? "clean" : state.filter;
 
 /* ================= welcome / layout ================= */
 $("#goStart").onclick = () => {
+  buildLayouts();
   if(cfg.st==="red"){ const bf=$("#bfront"); bf.classList.add("open"); setTimeout(()=>{ show("sLayout"); setTimeout(()=>bf.classList.remove("open"),400); },700); }
   else show("sLayout");
 };
 $("#bfDoor").onclick = () => $("#goStart").click();
 $("#layBack").onclick = () => show("sWelcome");
+function customLayout(){ const n=customZones().length; return {id:"custom", name:"Your frame", sub:n+(n>1?" photos":" photo"), n, custom:true, slots:()=>customPhotoSlots().map(({x,y,w,h,rotation})=>({x,y,w,h,rotation}))}; }
 function buildLayouts(){
-  const box=$("#layouts"); box.innerHTML="";
-  const okIds=(cfg.ly||"").split(",").filter(Boolean), list=LAYOUTS.filter(L=>!okIds.length||okIds.includes(L.id)), shown=list.length?list:LAYOUTS;
+  const box=$("#layouts"); if(!box) return; box.innerHTML="";
+  const okIds=(cfg.ly||"").split(",").filter(Boolean), list=LAYOUTS.filter(L=>!okIds.length||okIds.includes(L.id)), shown=(cfg.frameMode==="custom"&&cfg.frameOverlay)?[customLayout()]:(list.length?list:LAYOUTS);
   shown.forEach(L=>{
     const card=document.createElement("button"); card.className="lcard";
     const cv=mkCanvas(168,252), c=cv.getContext("2d"); c.scale(cv.width/W, cv.height/H);
     c.fillStyle=THEME.bg; c.fillRect(0,0,W,H); c.strokeStyle=cfg.c; c.lineWidth=18; c.strokeRect(24,24,W-48,H-48);
     c.fillStyle=cfg.c; c.fillRect(W/2-250,100,500,50);
-    c.fillStyle=mix(cfg.c,"#ffffff",.55); L.slots().forEach(s=>{ c.fillRect(s.x,s.y,s.w,s.h); if(L.tile) c.fillRect(s.x+TW,s.y,s.w,s.h); });
+    c.fillStyle=mix(cfg.c,"#ffffff",.55); L.slots().forEach(s=>{ c.save(); c.translate(s.x+s.w/2,s.y+s.h/2); c.rotate((Number(s.rotation)||0)*Math.PI/180); c.fillRect(-s.w/2,-s.h/2,s.w,s.h); c.restore(); if(L.tile) c.fillRect(s.x+TW,s.y,s.w,s.h); });
     if(L.tile){ c.strokeStyle=cfg.c; c.lineWidth=6; c.setLineDash([24,18]); c.beginPath(); c.moveTo(TW,20); c.lineTo(TW,H-20); c.stroke(); c.setLineDash([]); }
     card.append(cv, L.name); const sm=document.createElement("small"); sm.textContent=L.sub; card.append(sm);
     card.onclick=()=>{ state.layout=L; state.raw=[]; state.shots=[]; state.objs=[]; state.sel=null; baseDirty=true; openCamera([...Array(L.n).keys()]); };
@@ -3419,8 +3427,63 @@ $("#frameReset").onclick=()=>{
   try{redraw();}catch(e){}
 };
 function defaultCustomPhotoZones(){return [{x:30,y:24,w:53,h:28,rotation:-23},{x:66,y:50,w:53,h:28,rotation:-23},{x:35,y:78,w:53,h:28,rotation:45}];}
+function customZones(){return Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length>=1?cfg.customPhotoZones:defaultCustomPhotoZones();}
+/* ---- auto-detect the photo windows of an uploaded frame ----
+   Finds every separate see-through (transparent or keyed-out green) area, and fits a rotated rectangle to each one,
+   so the photos land exactly in the windows with the right tilt. Returns zones in the same units as the zone editor (percent). */
+function detectPhotoWindows(data,w,h){
+  const N=w*h, lab=new Int32Array(N), stack=new Int32Array(N), comps=[], hole=i=>data[i*4+3]<40;
+  for(let i=0;i<N;i++){
+    if(lab[i]||!hole(i)) continue;
+    const id=comps.length+1; let sp=0, area=0, minX=w, minY=h, maxX=-1, maxY=-1; stack[sp++]=i; lab[i]=id;
+    while(sp){
+      const q=stack[--sp], x=q%w, y=(q-x)/w; area++;
+      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
+      if(x>0){const n=q-1; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
+      if(x<w-1){const n=q+1; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
+      if(y>0){const n=q-w; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
+      if(y<h-1){const n=q+w; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
+    }
+    comps.push({id,area,minX,minY,maxX,maxY});
+  }
+  /* ignore specks, and a see-through outer margin that wraps the whole picture */
+  const found=comps.filter(c=>c.area>=3000 && !((c.maxX-c.minX+1)>=w*.95 && (c.maxY-c.minY+1)>=h*.95)).sort((a,b)=>b.area-a.area).slice(0,9);
+  const zones=found.map(c=>{
+    const px=[], py=[];
+    for(let y=c.minY;y<=c.maxY;y++) for(let x=c.minX;x<=c.maxX;x++){
+      const q=y*w+x; if(lab[q]!==c.id) continue;
+      if(x===0||y===0||x===w-1||y===h-1||lab[q-1]!==c.id||lab[q+1]!==c.id||lab[q-w]!==c.id||lab[q+w]!==c.id){px.push(x);py.push(y);}
+    }
+    const step=Math.max(1,Math.floor(px.length/2500)), X=[], Y=[]; for(let i=0;i<px.length;i+=step){X.push(px[i]);Y.push(py[i]);}
+    const fit=deg=>{ const a=deg*Math.PI/180, co=Math.cos(a), si=Math.sin(a); let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let i=0;i<X.length;i++){ const u=X[i]*co+Y[i]*si, v=-X[i]*si+Y[i]*co; if(u<x0)x0=u; if(u>x1)x1=u; if(v<y0)y0=v; if(v>y1)y1=v; }
+      return {deg,x0,x1,y0,y1,area:(x1-x0)*(y1-y0)}; };
+    let best=null; for(let d=-45;d<=45;d+=.5){ const r=fit(d); if(!best||r.area<best.area-1e-6) best=r; }
+    for(let d=best.deg-.5;d<=best.deg+.5;d+=.1){ const r=fit(d); if(r.area<best.area-1e-6) best=r; }
+    let deg=Math.abs(best.deg)<1?0:best.deg; if(deg===0&&best.deg!==0) best=fit(0);
+    const a=deg*Math.PI/180, co=Math.cos(a), si=Math.sin(a), cu=(best.x0+best.x1)/2, cv=(best.y0+best.y1)/2, bleed=8;
+    const cx=cu*co-cv*si, cy=cu*si+cv*co, ww=best.x1-best.x0+bleed, hh=best.y1-best.y0+bleed, r1=v=>Math.round(v*10)/10;
+    return {x:r1(cx/w*100), y:r1(cy/h*100), w:r1(ww/w*100), h:r1(hh/h*100), rotation:r1(deg)};
+  });
+  /* reading order: top to bottom, left to right within a row */
+  zones.sort((a,b)=>a.y-b.y);
+  const rows=[]; zones.forEach(z=>{ const row=rows.find(r=>Math.abs(r[0].y-z.y)<Math.min(r[0].h,z.h)*.5); if(row) row.push(z); else rows.push([z]); });
+  return rows.flatMap(r=>r.sort((a,b)=>a.x-b.x));
+}
+function syncZoneSelect(){
+  const sel=$("#zoneSelect"); if(!sel) return; const n=customZones().length, keep=Math.min(Number(sel.value)||0,n-1);
+  sel.innerHTML=""; for(let i=0;i<n;i++){ const o=document.createElement("option"); o.value=String(i); o.textContent="Photo "+(i+1); sel.append(o); } sel.value=String(keep);
+}
+function applyDetectedZones(imgData,w,h,quiet){
+  const zones=detectPhotoWindows(imgData,w,h);
+  if(zones.length){ cfg.customPhotoZones=zones; }
+  else if(!Array.isArray(cfg.customPhotoZones)||!cfg.customPhotoZones.length){ cfg.customPhotoZones=defaultCustomPhotoZones(); }
+  syncZoneSelect(); renderCustomZoneControls(); buildLayouts();
+  if(!quiet) toast(zones.length?("Found "+zones.length+" photo window"+(zones.length>1?"s":"")+" ✓ photos will fit automatically."):"No see-through photo windows found. Use the zone editor to place them by hand.");
+  return zones.length;
+}
 function customPhotoSlots(){
- const zones=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
+ const zones=customZones();
  const sx=W/100,sy=H/100;
  const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback;
  const frameScale=Math.max(.7,Math.min(1.3,(Number(cfg.frameScale)||100)/100));
@@ -3428,7 +3491,7 @@ function customPhotoSlots(){
     mode W is 600, so horizontal movement is proportionally halved too. */
  const dx=(Number(cfg.frameX)||0)*W/1200,dy=(Number(cfg.frameY)||0)*H/1800;
  return zones.map(z=>{
-  const w=clamp(z.w,10,90,45)*sx,h=clamp(z.h,10,60,25)*sy;
+  const w=clamp(z.w,3,100,45)*sx,h=clamp(z.h,3,100,25)*sy;
   const cx=clamp(z.x,0,100,50)*sx,cy=clamp(z.y,0,100,50)*sy;
   const scaledW=w*frameScale,scaledH=h*frameScale;
   const scaledCx=W/2+dx+(cx-W/2)*frameScale;
@@ -3436,7 +3499,16 @@ function customPhotoSlots(){
   return{x:scaledCx-scaledW/2,y:scaledCy-scaledH/2,w:scaledW,h:scaledH,rotation:clamp(z.rotation,-45,45,0)};
  });
 }
+function migrateTemplateFooter(){
+  /* Events saved before the footer band existed have their footer text too low (it touched the border). Move only untouched defaults. */
+  if(cfg.frameMode!=="system"||!Array.isArray(cfg.frameElements)) return;
+  const T=cfg.frameTemplate;
+  cfg.frameElements.forEach(el=>{ const t=String(el&&el.text||"");
+    if(T==="celebration"||T==="minimal"){ if(el.y===1735&&/^(YOUR NAME|NAMES)/.test(t)) el.y=1695; else if(el.y===1780&&/^(THANK YOU|MADE WITH)/.test(t)) el.y=1738; }
+    else if(T==="ticket"&&el.y===1550&&/^━/.test(t)) el.y=1566; });
+}
 function drawSheet(c){
+  migrateTemplateFooter();
   const f=state.frame, dk=f.deco, template=cfg.frameMode==="system"&&["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"";
   const templateInk=template==="ticket"?"#5b080f":template==="celebration"?"#8c2937":"#392d28";
   const templatePaper=template==="ticket"?"#fff8ed":template==="celebration"?"#fff1df":"#f5f0e8";
@@ -3487,16 +3559,11 @@ function drawSheet(c){
     fitText(c,nm,tmpl,size,W-240); c.fillText(nm,W/2,124);
     c.font=dk==="ccd"||dk==="ccdw" ? "46px VT323, monospace" : '700 38px "Playfair Display", serif'; spaced(c,dk==="ccd"||dk==="ccdw"?8:12); c.fillStyle=f.accent; c.fillText(fmtDate(),W/2,218); spaced(c,0);
   }
-  const pad = template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
+  const customFrame=cfg.frameMode==="custom"&&!!cfg.frameOverlay;
+  const pad = customFrame?0:template?(template==="ticket"?14:10):(dk==="polaroid" ? 22 : (dk==="ccd"||dk==="film" ? 0 : 8));
   const tiltDegrees=Math.max(0,Math.min(8,Number(cfg.photoRotation)||0));
   const photoSlots=(cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():state.layout.slots()).map(slot=>{
     const copy={...slot};
-    /* Reserve a dedicated footer band on the Vintage Ticket so the last photo cannot cover its wording. */
-    if(template==="ticket"){
-      const safeBottom=H-270;
-      const overflow=(copy.y+copy.h)-safeBottom;
-      if(overflow>0)copy.h=Math.max(120,copy.h-overflow);
-    }
     return copy;
   });
   photoSlots.forEach((s,i)=>{
@@ -3516,7 +3583,7 @@ function drawSheet(c){
     if(state.shots[i]) coverDraw(c,state.shots[i],s.x,s.y,s.w,s.h,f.r);
     else { c.fillStyle="#e8dfd6"; c.fillRect(s.x,s.y,s.w,s.h); c.fillStyle="#b9a894"; c.font="700 80px Quicksand,sans-serif"; c.textAlign="center"; c.fillText(String(i+1),s.x+s.w/2,s.y+s.h/2); }
     if(dk==="film"||dk==="ccd"){ c.strokeStyle=dk==="ccd"?"rgba(255,255,255,.7)":"#000"; c.lineWidth=dk==="ccd"?3:8; if(f.r) rr(c,s.x,s.y,s.w,s.h,f.r); else { c.beginPath(); c.rect(s.x,s.y,s.w,s.h);} c.stroke(); }
-    else if(dk!=="polaroid"){
+    else if(dk!=="polaroid"&&!customFrame){
       c.strokeStyle=template?templateInk:f.accent;c.lineWidth=template?(template==="ticket"?5:3):(dk==="strip"?8:4);
       c.strokeRect(s.x-pad,s.y-pad,s.w+pad*2,s.h+pad*2);
       if(template==="ticket"){
@@ -4191,7 +4258,7 @@ function showFrameUi(){
   const lib=$("#frameTemplateLibrary"),upload=$("#customFrameControls");
   if(lib)lib.hidden=cfg.frameMode!=="system";if(upload)upload.hidden=cfg.frameMode!=="custom";
   const ze=$("#customZoneEditor");if(ze)ze.hidden=cfg.frameMode!=="custom"||!cfg.frameOverlay;
-  renderCustomZoneControls();
+  syncZoneSelect();renderCustomZoneControls();
   updateFrameAdjustUi();
   refreshFrameElementUi();
   renderFrameGuide();
@@ -4203,22 +4270,22 @@ function applyBuiltInFrameTemplate(kind){
    {text:"PIXEL BOOTH",x:600,y:105,size:42,color:"#5b080f",fontFamily:"VT323",bold:true,align:"center"},
    {text:"✦  "+names()+"  ✦",x:600,y:205,size:58,color:"#5b080f",fontFamily:"Great Vibes",align:"center"},
    {text:fmtDate(),x:600,y:255,size:28,color:"#5b080f",fontFamily:"Quicksand",bold:true,align:"center"},
-   {text:"━━━━━━━━━━━━━━━━",x:600,y:1550,size:34,color:"#5b080f",fontFamily:"Quicksand",align:"center"},
+   {text:"━━━━━━━━━━━━━━━━",x:600,y:1566,size:34,color:"#5b080f",fontFamily:"Quicksand",align:"center"},
    {text:"YOUR EVENT · YOUR MOMENTS",x:600,y:1620,size:25,color:"#5b080f",fontFamily:"Quicksand",bold:true,align:"center"}
   ]},
   celebration:{color:"#fff1df",elements:[
    {text:"A DAY TO REMEMBER",x:600,y:105,size:38,color:"#6b1822",fontFamily:"Playfair Display",bold:true,align:"center"},
    {text:"♥  "+names()+"  ♥",x:600,y:205,size:52,color:"#8c2937",fontFamily:"Great Vibes",align:"center"},
    {text:fmtDate(),x:600,y:255,size:28,color:"#6b1822",fontFamily:"Quicksand",bold:true,align:"center"},
-   {text:"YOUR NAME · YOUR DATE",x:600,y:1735,size:34,color:"#6b1822",fontFamily:"Playfair Display",align:"center"},
-   {text:"THANK YOU FOR BEING HERE",x:600,y:1780,size:22,color:"#6b1822",fontFamily:"Quicksand",align:"center"}
+   {text:"YOUR NAME · YOUR DATE",x:600,y:1695,size:34,color:"#6b1822",fontFamily:"Playfair Display",align:"center"},
+   {text:"THANK YOU FOR BEING HERE",x:600,y:1738,size:22,color:"#6b1822",fontFamily:"Quicksand",align:"center"}
   ]},
   minimal:{color:"#f5f0e8",elements:[
    {text:"THE PHOTO EDITION",x:600,y:105,size:34,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
    {text:names(),x:600,y:165,size:52,color:"#392d28",fontFamily:"Great Vibes",align:"center"},
    {text:fmtDate(),x:600,y:220,size:25,color:"#392d28",fontFamily:"Quicksand",align:"center"},
-   {text:"NAMES  /  DATE",x:600,y:1735,size:32,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
-   {text:"MADE WITH LOVE",x:600,y:1780,size:22,color:"#392d28",fontFamily:"Quicksand",align:"center"}
+   {text:"NAMES  /  DATE",x:600,y:1695,size:32,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
+   {text:"MADE WITH LOVE",x:600,y:1738,size:22,color:"#392d28",fontFamily:"Quicksand",align:"center"}
   ]}
  };
  const t=templates[kind];if(!t)return;
@@ -4242,7 +4309,7 @@ if(photoRotationInput){
   };
 }
 function renderCustomZoneControls(){
- const z=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
+ const z=customZones();
  const idx=Number($("#zoneSelect")?.value)||0,item=z[idx]||z[0];
  [["zoneX","x","%"],["zoneY","y","%"],["zoneW","w","%"],["zoneH","h","%"],["zoneR","rotation","°"]].forEach(([id,key,suf])=>{const el=$("#"+id),v=$("#"+id+"Value");if(el&&v){el.value=String(item[key]);v.textContent=item[key]+suf;}});
 }
@@ -4253,10 +4320,18 @@ $("#frameDisplayMode").onchange=()=>{
 };
 $("#zoneSelect").onchange=renderCustomZoneControls;
 [["zoneX","x"],["zoneY","y"],["zoneW","w"],["zoneH","h"],["zoneR","rotation"]].forEach(([id,key])=>{$("#"+id).oninput=()=>{
- const z=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones(),idx=Number($("#zoneSelect").value)||0;
+ const z=customZones(),idx=Number($("#zoneSelect").value)||0;
  z[idx][key]=Number($("#"+id).value);cfg.customPhotoZones=z;renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
 };});
-$("#zoneReset").onclick=()=>{cfg.customPhotoZones=defaultCustomPhotoZones();renderCustomZoneControls();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}};
+$("#zoneDetect").onclick=()=>{
+ if(!frameOverlayImg||frameOverlayLoaded!==cfg.frameOverlay){toast("Upload a frame first.");return;}
+ try{
+  const c=mkCanvas(1200,1800),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(frameOverlayImg,0,0,1200,1800);
+  applyDetectedZones(x.getImageData(0,0,1200,1800).data,1200,1800);
+ }catch(err){toast("Could not read the frame for detection.");return;}
+ saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
+};
+$("#zoneReset").onclick=()=>{cfg.customPhotoZones=defaultCustomPhotoZones();syncZoneSelect();renderCustomZoneControls();buildLayouts();saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}};
 $("#frameUploadBtn").onclick=()=>{cfg.frameMode="custom";saveCfg();showFrameUi();if(!cloudOn()){toast("Set Cloud name + Upload preset first, then Save.");return;}const mode=$("#frameUploadMode").value;$("#frameFile").accept=mode==="green"?"image/png,image/jpeg":"image/png";$("#frameFile").click();};
 $("#frameClearBtn").onclick=()=>{cfg.frameOverlay="";cfg.frameWindow="";cfg.frameMode="system";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();toast("Custom frame removed from this event.");};
 $("#frameFile").onchange=async e=>{
@@ -4282,12 +4357,13 @@ $("#frameFile").onchange=async e=>{
     for(let p=0;p<px.length;p+=4){const r=px[p],g=px[p+1],b=px[p+2];const strength=Math.min(1,Math.max(0,(g-r-24)/72),Math.max(0,(g-b-18)/72),Math.max(0,(g-65)/130));if(strength>0){px[p+3]=Math.round(px[p+3]*(1-strength));px[p+1]=Math.round(g*(1-strength)+((r+b)/2)*strength);}}
     x.putImageData(framePixels,0,0);
   }else{cfg.frameWindow="";}
+  const found=applyDetectedZones(x.getImageData(0,0,1200,1800).data,1200,1800,true);
   const blob=await new Promise(resolve=>c.toBlob(resolve,"image/png"));if(!blob)throw new Error("Could not prepare image");
   const fd=new FormData();fd.append("file",blob,"photobooth-frame.png");fd.append("upload_preset",cfg.up);fd.append("tags","photobooth-frame");
   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
   const data=await response.json();if(!response.ok)throw new Error(data.error&&data.error.message||response.status);
   cfg.frameOverlay=data.secure_url;cfg.frameMode="custom";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();
-  toast((mode==="green"?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+"Save & update QR to share it with guests.");
+  toast((mode==="green"?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+(found?("Found "+found+" photo window"+(found>1?"s":"")+" ✓ ") :"No photo windows found, adjust them in the zone editor. ")+"Save & update QR to share it with guests.");
  }catch(err){toast("Frame upload failed: "+String(err.message||err).slice(0,70));}
 };
 
