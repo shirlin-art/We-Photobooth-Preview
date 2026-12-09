@@ -3274,7 +3274,14 @@ function renderFrameGuide(){
   c.save();c.scale(canvas.width/1200,canvas.height/1800);if(cfg.frameElementsEnabled!==false)drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
-  const slots=cfg.frameMode==="custom"&&cfg.frameOverlay?customPhotoSlots():L.slots(), sx=canvas.width/1200, sy=canvas.height/1800;
+  let slots;
+  if(cfg.frameMode==="custom"&&cfg.frameOverlay){
+    const previousWidth=W;
+    W=L.tile?TW:1200;
+    slots=customPhotoSlots();
+    W=previousWidth;
+  }else slots=L.slots();
+  const sx=canvas.width/1200, sy=canvas.height/1800;
   const drawSlot=(slot,index,offset)=>{
     const x=(slot.x+offset)*sx,y=slot.y*sy,w=slot.w*sx,h=slot.h*sy;
     c.save();c.translate(x+w/2,y+h/2);c.rotate((Number(slot.rotation)||0)*Math.PI/180);
