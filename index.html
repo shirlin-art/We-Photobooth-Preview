@@ -2685,7 +2685,12 @@ function defaultCustomPhotoZones(){return [{x:30,y:24,w:53,h:28,rotation:-23},{x
 function customPhotoSlots(){
  const zones=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
  const sx=W/100,sy=H/100;
- return zones.map(z=>{const w=Math.max(80,Number(z.w)||45)*sx,h=Math.max(80,Number(z.h)||25)*sy,cx=(Number(z.x)||50)*sx,cy=(Number(z.y)||50)*sy;return{x:cx-w/2,y:cy-h/2,w,h,rotation:Number(z.rotation)||0};});
+ const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback;
+ return zones.map(z=>{
+  const w=clamp(z.w,10,90,45)*sx,h=clamp(z.h,10,60,25)*sy;
+  const cx=clamp(z.x,0,100,50)*sx,cy=clamp(z.y,0,100,50)*sy;
+  return{x:cx-w/2,y:cy-h/2,w,h,rotation:clamp(z.rotation,-45,45,0)};
+ });
 }
 function drawSheet(c){
   const f=state.frame, dk=f.deco, template=cfg.frameMode==="system"&&["ticket","celebration","minimal"].includes(cfg.frameTemplate)?cfg.frameTemplate:"";
