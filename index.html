@@ -2916,6 +2916,14 @@ function showBts(){
   btsUrl=URL.createObjectURL(b); const v=$("#btsPrev"); v.src=btsUrl; card.classList.add("on"); try{ v.play().catch(()=>{}); }catch(e){}
   if(cloudOn() && btsUploaded!==b){ btsUploaded=b; enqueue(b,cfg.tg+"-video","video",state.pid?"VID-"+state.pid:""); }
 }
+function resetBtsSession(){
+  btsDiscard();
+  state.bts=null;
+  btsUploaded=null;
+  if(btsUrl){ try{ URL.revokeObjectURL(btsUrl); }catch(e){} btsUrl=""; }
+  ["#btsPrev","#btsVid"].forEach(id=>{ const v=$(id); if(v){ try{v.pause();}catch(e){} v.removeAttribute("src"); v.load(); } });
+  $("#btsCard").classList.remove("on");
+}
 $("#btsCard").onclick=()=>{ if(!btsUrl) return; const v=$("#btsVid"); v.src=btsUrl; $("#mBts").classList.add("on"); try{ v.play().catch(()=>{}); }catch(e){} };
 $("#mBts").addEventListener("click",e=>{ if(e.target.id==="mBts"||e.target.closest("[data-close]")){ try{ $("#btsVid").pause(); }catch(err){} } });
 $("#tableBtn").onclick=shareTable;
@@ -3961,6 +3969,7 @@ function startEject(){
   fl.classList.add("go"); card.classList.add("eject"); img.classList.add("develop"); playWhirr();
 }
 $("#againBtn").onclick = () => {
+  resetBtsSession();
   state.layout=null; state.raw=[]; state.shots=[]; state.objs=[]; state.sel=null; state.editText=null; state.logoGone=false; lastUploadKey="";
   state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:true,level:60,slim:0}; show("sWelcome");
 };
