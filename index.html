@@ -2677,8 +2677,10 @@ function applyPhotoFx(){
 (function(){ const m=$("#modes"); CAM_LOOKS.forEach(k=>{ const b=document.createElement("button"); b.dataset.m=k==="none"?"clean":k; b.textContent=LOOKS[k].n; m.append(b); }); })();
 const MODE_FRAME = {clean:"theme", ccd:"ccd", film:"film35", bw:"strip", booth:"boothstrip", boothc:"boothstrip"};
 function setMode(m){
-  state.filter = {clean:"none",ccd:"ccd",film:"film",bw:"bw"}[m];
-  state.frame = frameById(MODE_FRAME[m]); cfg.frameId=state.frame.id; cfg.frameTemplate=""; cfg.frameElementsEnabled=false; saveCfg(); baseDirty=true; previewFx();
+  state.filter = m==="clean" ? "none" : (LOOKS[m] ? m : "none");
+  const fr = MODE_FRAME[m] && frameById(MODE_FRAME[m]);   /* looks without their own frame keep the current frame */
+  if(fr){ state.frame = fr; cfg.frameId=fr.id; cfg.frameTemplate=""; cfg.frameElementsEnabled=false; saveCfg(); }
+  baseDirty=true; previewFx();
 }
 function previewFx(){
   const B=state.beauty, m=modeOf(); { const sw=$("#bwSw"); if(sw) sw.classList.toggle("on",m!=="booth"); }
@@ -2903,18 +2905,16 @@ const mirrorOn = () => facing==="user" && cfg.mir!=="0";
 function applyMirror(){ const tf=mirrorOn()?"scaleX(-1)":"none"; vid.style.transform=tf; pv.style.transform=tf; pvgl.style.transform=tf;
   const b=$("#mirBtn"); if(b){ b.textContent=cfg.mir==="0"?"🪞 Mirror: off":"🪞 Mirror: on"; b.style.display=facing==="user"?"":"none"; } }
 function waitForVideoFrame(){
-  return new Promise((resolve,reject)=>{
-    if(!vid.srcObject || vid.readyState<2 || !vid.videoWidth || !vid.videoHeight) return reject(new Error("Camera frame is not ready. Please try again."));
-    let done=false, timer;
-    const finish=err=>{ if(done)return; done=true; clearTimeout(timer); if(err) reject(err); else resolve(); };
-    timer=setTimeout(()=>finish(new Error("Camera is taking too long to prepare. Please try again.")),2500);
-    if(typeof vid.requestVideoFrameCallback==="function"){
-      vid.requestVideoFrameCallback(()=>finish());
-    }else{
-      const before=vid.currentTime;
-      const check=()=>{ if(vid.currentTime!==before) finish(); else if(!done) requestAnimationFrame(check); };
-      requestAnimationFrame(check);
-    }
+  /* Best-effort only: wait briefly for a fresh frame, but never fail. Some browsers never fire requestVideoFrameCallback
+     (video occluded, throttled, or not composited), and drawImage(video) still works, so we always carry on. */
+  return new Promise(resolve=>{
+    if(!vid.srcObject) return resolve();
+    let done=false; const finish=()=>{ if(done) return; done=true; clearTimeout(timer); resolve(); };
+    const timer=setTimeout(finish,600);
+    try{
+      if(typeof vid.requestVideoFrameCallback==="function") vid.requestVideoFrameCallback(finish);
+      else{ const before=vid.currentTime, check=()=>{ if(vid.currentTime!==before) finish(); else if(!done) requestAnimationFrame(check); }; requestAnimationFrame(check); }
+    }catch(e){ finish(); }
   });
 }
 async function capture(i){
