@@ -2488,7 +2488,7 @@ function drawBase(){
   if(cfg.frameMode==="custom" && frameOverlayImg && frameOverlayLoaded===cfg.frameOverlay){
     drawFrameOverlay(bc,1200,H);
   }
-  if(cfg.frameMode!=="none" && (cfg.frameMode==="custom" || !["ticket","celebration","minimal"].includes(cfg.frameTemplate)) && cfg.frameElementsEnabled!==false){
+  if(cfg.frameMode!=="none" && cfg.frameElementsEnabled!==false){
     if(L && L.tile){
       /* Template decorations use a 1200px design canvas. Repeat them inside
          each 600px strip instead of drawing once across the centre seam. */
@@ -2815,15 +2815,12 @@ function drawSheet(c){
     c.fillStyle=templatePaper;
     const cutY=[Math.round(H*.34),Math.round(H*.66)];
     cutY.forEach(y=>{
-      [0,Math.round(W/2),W].forEach(x=>{
+      [0,W].forEach(x=>{
         c.beginPath();c.arc(x,y,18,0,Math.PI*2);c.fill();
       });
     });
-    c.strokeStyle="#8a1c25";c.lineWidth=3;c.setLineDash([5,9]);
-    [Math.round(W/2)-12,Math.round(W/2)+12].forEach(x=>{
-      c.beginPath();c.moveTo(x,34);c.lineTo(x,H-34);c.stroke();
-    });
-    c.setLineDash([]);
+    /* Keep ticket perforations at the outer edges only.
+       A centre perforation crosses the photo area in a single-strip layout. */
     c.restore();
   }
   if(template && footerText().trim()){
