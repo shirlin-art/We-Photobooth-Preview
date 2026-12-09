@@ -2748,21 +2748,9 @@ function drawSheet(c){
   }
   if(!template) decoBefore(c,f);
   c.textAlign="center"; c.textBaseline="middle";
-  if(template==="ticket"){
-    c.fillStyle=templateInk;c.font='700 34px "Playfair Display", serif';c.fillText("VINTAGE TICKET",W/2,92);
-    c.font='italic 58px "Great Vibes", cursive';c.fillText("✦  "+names()+"  ✦",W/2,190);
-    c.font='700 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    /* Footer is drawn after ticket barcodes to prevent overlap. */
-
-  }else if(template==="celebration"){
-    c.fillStyle=templateInk;c.font='700 36px "Playfair Display", serif';c.fillText("A DAY TO REMEMBER",W/2,100);
-    c.font='italic 56px "Great Vibes", cursive';c.fillText("♥  "+names()+"  ♥",W/2,195);
-    c.font='600 28px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,255);
-    /* Footer is drawn after ticket barcodes to prevent overlap. */
-  }else if(template==="minimal"){
-    c.fillStyle=templateInk;c.font='600 32px "Playfair Display", serif';c.fillText(names(),W/2,130);
-    c.font='500 25px Quicksand,sans-serif';c.fillText(fmtDate(),W/2,195);
-    /* Footer is drawn after ticket barcodes to prevent overlap. */
+  if(template){
+    /* Template typography is rendered from frameElements only. This avoids
+       drawing a second, hard-coded name/date underneath the editable text. */
   }else{
     c.fillStyle=f.ink;
     const nm = f.upper ? names().toUpperCase() : names();
@@ -2788,7 +2776,7 @@ function drawSheet(c){
     if(tiltDegrees>0 || Number(s.rotation)){
       /* Alternate the angle for a designed collage; keep small angles on narrow strips. */
       const narrow=s.w>s.h*1.35;
-      const pattern=[-1,1,0,-1,1,0];
+      const pattern=[-1,1,-1,1,-1,1];
       const angle=((Number(s.rotation)||0)+pattern[i%pattern.length]*tiltDegrees*(narrow?0.35:1))*Math.PI/180;
       c.translate(cx,cy);c.rotate(angle);c.translate(-cx,-cy);
       c.shadowColor="rgba(0,0,0,.22)";c.shadowBlur=14;c.shadowOffsetY=5;
@@ -3338,19 +3326,22 @@ function applyBuiltInFrameTemplate(kind){
  const templates={
   ticket:{color:"#5b080f",elements:[
    {text:"PIXEL BOOTH",x:600,y:92,size:42,color:"#fff8ed",fontFamily:"VT323",bold:true,align:"center"},
-   {text:"✦  SPECIAL DAY  ✦",x:600,y:205,size:58,color:"#5b080f",fontFamily:"Great Vibes",align:"center"},
+   {text:"✦  "+names()+"  ✦",x:600,y:205,size:58,color:"#5b080f",fontFamily:"Great Vibes",align:"center"},
+   {text:fmtDate(),x:600,y:255,size:28,color:"#5b080f",fontFamily:"Quicksand",bold:true,align:"center"},
    {text:"━━━━━━━━━━━━━━━━",x:600,y:1710,size:34,color:"#5b080f",fontFamily:"Quicksand",align:"center"},
    {text:"YOUR EVENT · YOUR MOMENTS",x:600,y:1780,size:25,color:"#5b080f",fontFamily:"Quicksand",bold:true,align:"center"}
   ]},
   celebration:{color:"#fff1df",elements:[
    {text:"A DAY TO REMEMBER",x:600,y:105,size:38,color:"#6b1822",fontFamily:"Playfair Display",bold:true,align:"center"},
-   {text:"♥  CELEBRATE TOGETHER  ♥",x:600,y:205,size:44,color:"#8c2937",fontFamily:"Great Vibes",align:"center"},
+   {text:"♥  "+names()+"  ♥",x:600,y:205,size:52,color:"#8c2937",fontFamily:"Great Vibes",align:"center"},
+   {text:fmtDate(),x:600,y:255,size:28,color:"#6b1822",fontFamily:"Quicksand",bold:true,align:"center"},
    {text:"YOUR NAME · YOUR DATE",x:600,y:1735,size:34,color:"#6b1822",fontFamily:"Playfair Display",align:"center"},
    {text:"THANK YOU FOR BEING HERE",x:600,y:1780,size:22,color:"#6b1822",fontFamily:"Quicksand",align:"center"}
   ]},
   minimal:{color:"#f5f0e8",elements:[
    {text:"THE PHOTO EDITION",x:600,y:105,size:34,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
-   {text:"A MOMENT, FOREVER",x:600,y:205,size:48,color:"#392d28",fontFamily:"Great Vibes",align:"center"},
+   {text:names(),x:600,y:165,size:52,color:"#392d28",fontFamily:"Great Vibes",align:"center"},
+   {text:fmtDate(),x:600,y:220,size:25,color:"#392d28",fontFamily:"Quicksand",align:"center"},
    {text:"NAMES  /  DATE",x:600,y:1735,size:32,color:"#392d28",fontFamily:"Playfair Display",align:"center"},
    {text:"MADE WITH LOVE",x:600,y:1780,size:22,color:"#392d28",fontFamily:"Quicksand",align:"center"}
   ]}
