@@ -417,10 +417,9 @@ function boot(){
   syncSwitcher();
 }
 function guess(){
-  var q=new URLSearchParams(location.search), l="";
-  try{ l=localStorage.getItem("pblang")||""; }catch(e){}
+  var q=new URLSearchParams(location.search), l=q.get("lang")||"";
+  if(!l){ try{ l=localStorage.getItem("pblang")||""; }catch(e){} }
   if(!IDX.hasOwnProperty(l) && l!=="en") l="";
-  if(!l){ l=q.get("lang")||""; }
   if(!l){ try{ l=(JSON.parse(localStorage.getItem("pbcfg2")||"{}").lang)||""; }catch(e){} }
   if(!l){ var nl=(navigator.language||"en").toLowerCase(); l = nl.indexOf("zh")===0 ? "zh" : (nl.indexOf("ms")===0 || nl.indexOf("id")===0) ? "ms" : "en"; }
   return (l==="zh"||l==="ms")?l:"en";
