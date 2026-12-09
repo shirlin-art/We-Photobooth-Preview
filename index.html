@@ -2694,10 +2694,17 @@ function customPhotoSlots(){
  const zones=Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length===3?cfg.customPhotoZones:defaultCustomPhotoZones();
  const sx=W/100,sy=H/100;
  const clamp=(v,min,max,fallback)=>Number.isFinite(Number(v))?Math.max(min,Math.min(max,Number(v))):fallback;
+ const frameScale=Math.max(.7,Math.min(1.3,(Number(cfg.frameScale)||100)/100));
+ /* Match the uploaded PNG's exact centre-based scale and offset. In tiled
+    mode W is 600, so horizontal movement is proportionally halved too. */
+ const dx=(Number(cfg.frameX)||0)*W/1200,dy=(Number(cfg.frameY)||0)*H/1800;
  return zones.map(z=>{
   const w=clamp(z.w,10,90,45)*sx,h=clamp(z.h,10,60,25)*sy;
   const cx=clamp(z.x,0,100,50)*sx,cy=clamp(z.y,0,100,50)*sy;
-  return{x:cx-w/2,y:cy-h/2,w,h,rotation:clamp(z.rotation,-45,45,0)};
+  const scaledW=w*frameScale,scaledH=h*frameScale;
+  const scaledCx=W/2+dx+(cx-W/2)*frameScale;
+  const scaledCy=H/2+dy+(cy-H/2)*frameScale;
+  return{x:scaledCx-scaledW/2,y:scaledCy-scaledH/2,w:scaledW,h:scaledH,rotation:clamp(z.rotation,-45,45,0)};
  });
 }
 function drawSheet(c){
