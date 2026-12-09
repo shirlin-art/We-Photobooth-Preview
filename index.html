@@ -4234,6 +4234,7 @@ function openHost(){
   $("#installHelp").textContent = ""; refreshHost(); $("#mHost").classList.add("on");
 }
 async function updateApp(){
+  if(!navigator.onLine){ toast("Connect to the internet to update the app."); return; }
   try{
     if("serviceWorker" in navigator){
       const regs=await navigator.serviceWorker.getRegistrations();
