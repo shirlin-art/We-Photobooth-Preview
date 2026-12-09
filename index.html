@@ -1885,8 +1885,7 @@ body.st-oak #sCam #camStage .picBadge{top:auto;bottom:6px;right:-6px}
       <div id="camErr" hidden></div>
     </div>
   </div>
-  <div class="camfx"><label><input type="checkbox" id="bOn"> ✨ Beauty</label><input type="range" id="bLvl" min="10" max="100" step="5"><span id="bVal"></span><button id="burstBtn" type="button">⚡ Auto burst</button><button id="sndBtn" type="button">🔊</button></div>
-  <div class="camfx"><label>💎 Face slim</label><input type="range" id="sLvl" min="0" max="100" step="5"><span id="sVal"></span></div>
+  <div class="camfx"><button id="bBtn" type="button">✨ Beauty: off</button><button id="burstBtn" type="button">⚡ Auto burst</button><button id="sndBtn" type="button">🔊</button></div>
   <div class="modes" id="modes">
     <button data-m="clean">✨ Clean</button><button data-m="ccd">📟 CCD</button><button data-m="film">🎞 Film</button><button data-m="bw">⚫ B&amp;W</button>
   </div>
@@ -2502,7 +2501,7 @@ const TFONTS = [
 const TCOLORS = ["#ffffff","#222222","#c98f86","#b8935a","#e0457b","#2b6fd6","#3f8f5f","#ff9a2e","#f5d142","#9b5de5"];
 
 const state = {layout:null, raw:[], shots:[], frame:frameById(cfg.frameId)||THEME, objs:[], sel:null, tab:"stickers", cat:"✍ Names", editText:null, tfont:0, tcolor:"#ffffff", gcolor:"#ffffff",
-  beauty:{on:false, level:60, slim:0}, filter:"none"};
+  beauty:{on:false,sm:0,co:0,cl:0,tone:0}, filter:"none"};
 
 /* ================= helpers ================= */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id)); requestAnimationFrame(()=>{fitVF();fitStage();}); }
@@ -2608,9 +2607,9 @@ function slimWarp(raw,k){
   a.putImageData(out,0,0); return a.canvas;
 }
 function processShot(raw0){
-  const fx=state.filter, lk=(LOOKS[fx]&&LOOKS[fx].p)||null, B=state.beauty, useB=B.on && B.level>0, slim=(B.slim||0)/100;
-  if(!useB && fx==="none" && slim<=0) return raw0;
-  const raw = slim>0 ? slimWarp(raw0,slim) : raw0;
+  const fx=state.filter, lk=(LOOKS[fx]&&LOOKS[fx].p)||null, B=state.beauty, useB=skinOn(B);
+  if(!useB && fx==="none") return raw0;
+  const raw=raw0; if(useB) setSkin(B);
   const w=raw.width, h=raw.height, c=mkCanvas(w,h), x=c.getContext("2d",{willReadFrequently:true});
   x.drawImage(raw,0,0);
   const img=x.getImageData(0,0,w,h), d=img.data; let b1=null, b2=null;
@@ -2688,7 +2687,7 @@ function previewFx(){
   document.querySelectorAll("#modes button").forEach(b=>b.classList.toggle("on",b.dataset.m===m));
   const mf = m==="ccd" ? "contrast(1.12) saturate(1.25) brightness(1.05)" : m==="film" ? "sepia(.22) contrast(.95) saturate(.88) brightness(1.03)" : m==="bw" ? "grayscale(1) contrast(1.12)" : m==="retro" ? "sepia(.5) contrast(.9) saturate(.9)" : m==="warm" ? "sepia(.15) saturate(1.1)" : (LOOKS[m]&&LOOKS[m].css)||"";
   vid.style.filter = mf || "none"; pv.style.filter = mf || "none"; pvgl.style.filter = mf || "none";
-  const show = ((B.on && B.level>0) || B.slim>0) && pvReady;
+  const show=skinOn(B)&&pvReady;
   pvgl.style.display = (show && pvGL) ? "block" : "none"; pv.style.display = (show && !pvGL) ? "block" : "none";
   $("#bOn").checked=B.on; $("#bLvl").value=B.level; $("#bVal").textContent=B.on?B.level+"%":"off"; $("#bLvl").disabled=!B.on; $("#sLvl").value=B.slim||0; $("#sVal").textContent=B.slim>0?B.slim+"%":"off";
   $("#hudStamp").textContent=stampText();
@@ -2791,15 +2790,15 @@ function glFrame(){
 function glLoop(){
   if(!stream){ pvRun=false; pvReady=false; pvgl.style.display="none"; return; }
   requestAnimationFrame(glLoop);
-  const B=state.beauty; if((!B.on || B.level<=0) && !(B.slim>0)) return;
+  const B=state.beauty; if(!skinOn(B)) return;
   let ok=false; try{ ok=glFrame(); }catch(e){ pvGL=null; pvRun=false; pvReady=false; startPv(); return; }   // GPU problem: fall back to the CPU preview
   if(ok && !pvReady){ pvReady=true; previewFx(); }
 }
 let glTried=false;
 function startPv(){
   if(pvRun) return;
-  if(!glTried){ glTried=true; pvGL=initGL(); }
-  pvRun=true; requestAnimationFrame(pvGL ? glLoop : pvLoop);
+  glTried=true; pvGL=null;
+  pvRun=true; requestAnimationFrame(pvLoop);
 }
 
 function fitVF(){
@@ -2887,9 +2886,7 @@ function renderThumbs(){
     box.append(d);
   });
 }
-$("#bOn").onchange = e => { state.beauty.on=e.target.checked; previewFx(); };
-$("#bLvl").oninput = e => { state.beauty.level=+e.target.value; previewFx(); };
-$("#sLvl").oninput = e => { state.beauty.slim=+e.target.value; previewFx(); };
+
 $("#flip").onclick = () => { facing = facing==="user" ? "environment" : "user"; startCam(); };
 $("#mirBtn").onclick = () => { cfg.mir = cfg.mir==="0" ? "" : "0"; saveCfg(); applyMirror(); const h=$("#hMir"); if(h) h.value=cfg.mir; toast(cfg.mir==="0"?"Mirror off: photos show as others see you":"Mirror on: like a mirror"); };
 $("#camBack").onclick = () => {
@@ -4025,7 +4022,7 @@ function startEject(){
 $("#againBtn").onclick = () => {
   resetBtsSession();
   state.layout=null; state.raw=[]; state.shots=[]; state.objs=[]; state.sel=null; state.editText=null; state.logoGone=false; lastUploadKey="";
-  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:false,level:60,slim:0}; show("sWelcome");
+  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:false,sm:0,co:0,cl:0,tone:0}; show("sWelcome");
 };
 
 function applyStyle(){ document.body.classList.toggle("st-wood",cfg.st==="wood"||cfg.st==="red"); document.body.classList.toggle("st-red",cfg.st==="red"); document.body.classList.toggle("st-oak",cfg.st==="wood"); document.body.classList.toggle("st-sketch",cfg.st==="sketch");
