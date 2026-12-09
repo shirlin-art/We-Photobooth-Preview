@@ -2574,22 +2574,25 @@ const SKT=[["Original",0,0,0,0,0,0],["Natural",2.7,-1.5,.6,.04,0,0],["Classic",1
 const SKP=new Float32Array(8);   /* smooth, conceal, clarify, dY, dRed, dYellow, shine, glow */
 function setSkin(B){ const t=SKT[B.tone||0]; SKP[0]=Math.min(.95,.8*(B.sm||0)/100+t[4]); SKP[1]=(B.co||0)/100; SKP[2]=(B.cl||0)/100; SKP[3]=t[1]; SKP[4]=t[2]; SKP[5]=t[3]; SKP[6]=t[5]; SKP[7]=t[6]; }
 const skinOn = B => !!B.on && ((B.sm||0)>0 || (B.co||0)>0 || (B.cl||0)>0 || (B.tone||0)>0);
-function beautyPx(r,g,b,t1r,t1g,t1b,t2r,t2g,t2b,L){
-  const Y=.299*r+.587*g+.114*b, cb=-.168736*r-.331264*g+.5*b, cr=.5*r-.418688*g-.081312*b;       // luma + chroma (centred on 0)
-  const tr=t1r*.7+t2r*.3, tg=t1g*.7+t2g*.3, tb=t1b*.7+t2b*.3;                                    // blurred copy of the picture
+function beautyPx(r,g,b,t1r,t1g,t1b,t2r,t2g,t2b){
+  const sm=SKP[0], co=SKP[1], cl=SKP[2];
+  const Y=.299*r+.587*g+.114*b, cb=-.168736*r-.331264*g+.5*b, cr=.5*r-.418688*g-.081312*b;
+  const tr=t1r*.7+t2r*.3, tg=t1g*.7+t2g*.3, tb=t1b*.7+t2b*.3;
   const YT=.299*tr+.587*tg+.114*tb, cbT=-.168736*tr-.331264*tg+.5*tb, crT=.5*tr-.418688*tg-.081312*tb;
-  const dcb=(cb+24)/26, dcr=(cr-24)/22, e=1.5-(dcb*dcb+dcr*dcr), skin=e<0?0:e>1?1:e;            // soft skin probability
-  const dY=(Y-YT)/(34+30*L), dC=(Math.abs(cb-cbT)+Math.abs(cr-crT))/(36+30*L);
-  let kC=1.3*L*(.06+.94*skin)*Math.exp(-dC*dC); if(kC>.93) kC=.93;                               // even out skin COLOUR (redness, spots)
-  const kY=.5*L*(.04+.96*skin)*Math.exp(-dY*dY);                                                 // only a little luma softening: the photo stays sharp
+  const dcb=(cb+24)/26, dcr=(cr-24)/22, e=1.5-(dcb*dcb+dcr*dcr), skin=e<0?0:e>1?1:e;
+  const dY=(Y-YT)/60, dC=(Math.abs(cb-cbT)+Math.abs(cr-crT))/40;
+  const kY=sm*(.04+.96*skin)*Math.exp(-dY*dY);
+  let kC=(.5*sm+.7*co)*(.06+.94*skin)*Math.exp(-dC*dC); if(kC>.9) kC=.9;
   let y=Y+(YT-Y)*kY;
-  y+=.38*L*(Y-YT)*(1-.75*skin);                                                                  // clarity: eyes, hair and lips get crisper
-  let cB=cb+(cbT-cb)*kC+3.5*L*skin, cR=cr+(crT-cr)*kC+2.5*L*skin;                                // fairer, slightly rosy skin
-  if(cr>40 && skin<.6) cR*=1+.28*L;                                                              // lips get a little more colour
-  y=255*Math.pow((y<0?0:y)/255,1-.32*L*(.4+.6*skin))+18*L*skin;                                  // brighten, lifting shadows most
-  y+=(Math.min(255,YT*1.12+12)-y)*.10*L*skin;                                                    // soft glow
-  const R=y+1.402*cR, G=y-.344136*cB-.714136*cR, B=y+1.772*cB;
-  BP[0]=R>255?255:R<0?0:R; BP[1]=G>255?255:G<0?0:G; BP[2]=B>255?255:B<0?0:B;
+  if(co>0){const dk=YT-Y;if(dk>0)y+=co*.5*Math.min(dk,22)*skin;y+=3.2*co*skin;}
+  if(cl>0)y+=.32*cl*(Y-YT)*(.4+.6*skin)+.18*cl*(y-128)*skin-12*cl*skin;
+  y+=SKP[3]*skin;
+  if(SKP[6]>0){const h=y-172;if(h>0)y-=SKP[6]*.45*h*skin;}
+  if(SKP[7]>0)y+=(Math.min(255,YT*1.1+10)-y)*SKP[7]*.5*skin;
+  const cB=cb+(cbT-cb)*kC+(SKP[5]+3*cl)*skin+.6*cl*(cb-cbT)*skin;
+  const cR=cr+(crT-cr)*kC+(SKP[4]-1.6*co-3.2*cl)*skin+.8*cl*(cr-crT)*skin;
+  const R=y+1.402*cR,G=y-.344136*cB-.714136*cR,B=y+1.772*cB;
+  BP[0]=R>255?255:R<0?0:R;BP[1]=G>255?255:G<0?0:G;BP[2]=B>255?255:B<0?0:B;
 }
 /* ---- face slim: pulls the cheeks and jaw inwards around the middle of the frame (where the camera guide puts the face).
    The same maths runs in the live preview shader. k = amount 0..1 */
@@ -2689,7 +2692,7 @@ function previewFx(){
   vid.style.filter = mf || "none"; pv.style.filter = mf || "none"; pvgl.style.filter = mf || "none";
   const show=skinOn(B)&&pvReady;
   pvgl.style.display = (show && pvGL) ? "block" : "none"; pv.style.display = (show && !pvGL) ? "block" : "none";
-  $("#bOn").checked=B.on; $("#bLvl").value=B.level; $("#bVal").textContent=B.on?B.level+"%":"off"; $("#bLvl").disabled=!B.on; $("#sLvl").value=B.slim||0; $("#sVal").textContent=B.slim>0?B.slim+"%":"off";
+  const bbtn=$("#bBtn");if(bbtn){bbtn.textContent=B.on?tr("✨ Beauty"):tr("✨ Beauty: off");bbtn.classList.toggle("on",B.on&&skinOn(B));}
   $("#hudStamp").textContent=stampText();
   $("#hudNum").textContent="▶ "+(Math.min((state.shots.filter(Boolean).length)+1, 99))+"A";
 }
@@ -3787,13 +3790,7 @@ function renderTabs(){
     const r2=document.createElement("div"); r2.className="row";
     [["none","Natural"],...CAM_LOOKS.filter(k=>k!=="none").concat(["warm","soft"]).map(k=>[k,LOOKS[k].n])].forEach(([k,n])=>{
       const b=document.createElement("button"); b.className="chip"+(state.filter===k?" on":""); b.textContent=n; b.onclick=()=>{ state.filter=k; renderTabs(); applyPhotoFx(); }; r2.append(b); });
-    const r1s=document.createElement("div"); r1s.className="sliderrow";
-    const labS=document.createElement("label"); labS.textContent="💎 Face slim";
-    const sg=document.createElement("input"); sg.type="range"; sg.min=0; sg.max=100; sg.step=5; sg.value=B.slim||0;
-    const sv=document.createElement("span"); sv.textContent=(B.slim>0)?B.slim+"%":"off";
-    sg.oninput=()=>{ sv.textContent=sg.value>0?sg.value+"%":"off"; }; sg.onchange=()=>{ B.slim=+sg.value; applyPhotoFx(); };
-    r1s.append(labS,sg,sv);
-  body.append(r1,r1s,t,r2);
+    body.append(r1,t,r2);
   }
   if(state.tab==="stickers") body.scrollTop=keep;
 }
