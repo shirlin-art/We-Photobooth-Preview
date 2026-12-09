@@ -2501,7 +2501,7 @@ const TFONTS = [
 const TCOLORS = ["#ffffff","#222222","#c98f86","#b8935a","#e0457b","#2b6fd6","#3f8f5f","#ff9a2e","#f5d142","#9b5de5"];
 
 const state = {layout:null, raw:[], shots:[], frame:frameById(cfg.frameId)||THEME, objs:[], sel:null, tab:"stickers", cat:"✍ Names", editText:null, tfont:0, tcolor:"#ffffff", gcolor:"#ffffff",
-  beauty:{on:false,sm:0,co:0,cl:0,tone:0}, filter:"none"};
+  beauty:{on:true,sm:40,co:30,cl:0,tone:1}, filter:"none"};
 
 /* ================= helpers ================= */
 function show(id){ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id)); requestAnimationFrame(()=>{fitVF();fitStage();}); }
@@ -4052,7 +4052,7 @@ function startEject(){
 $("#againBtn").onclick = () => {
   resetBtsSession();
   state.layout=null; state.raw=[]; state.shots=[]; state.objs=[]; state.sel=null; state.editText=null; state.logoGone=false; lastUploadKey="";
-  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:false,sm:0,co:0,cl:0,tone:0}; show("sWelcome");
+  state.filter="none"; state.frame=activeCustomFrame||frameById(cfg.frameId)||THEME; state.beauty={on:true,sm:40,co:30,cl:0,tone:1}; show("sWelcome");
 };
 
 function applyStyle(){ document.body.classList.toggle("st-wood",cfg.st==="wood"||cfg.st==="red"); document.body.classList.toggle("st-red",cfg.st==="red"); document.body.classList.toggle("st-oak",cfg.st==="wood"); document.body.classList.toggle("st-sketch",cfg.st==="sketch");
