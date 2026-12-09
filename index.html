@@ -3277,11 +3277,14 @@ function renderFrameGuide(){
   else sel.value=mode==="strip"?"strip4x2":"grid4";
   c.clearRect(0,0,canvas.width,canvas.height);
   c.fillStyle="#fff";c.fillRect(0,0,canvas.width,canvas.height);
-  if(cfg.frameMode!=="system"&&frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){drawFrameOverlay(c,canvas.width,canvas.height);}
-  else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
-  c.save();c.scale(canvas.width/1200,canvas.height/1800);if(cfg.frameElementsEnabled!==false)drawFrameElements(c);c.restore();
   const L=list.find(x=>x.id===sel.value)||list[0];
   if(!L)return;
+  const sxGuide=canvas.width/1200,syGuide=canvas.height/1800;
+  if(cfg.frameMode==="custom"&&frameOverlayImg&&frameOverlayLoaded===cfg.frameOverlay){
+    if(L.tile){[0,TW].forEach(offset=>{c.save();c.translate(offset*sxGuide,0);c.scale(.5*sxGuide,syGuide);drawFrameOverlay(c,1200,1800);c.restore();});}
+    else {c.save();c.scale(sxGuide,syGuide);drawFrameOverlay(c,1200,1800);c.restore();}
+  }else{c.fillStyle=cfg.c||"#f4ece3";c.fillRect(0,0,canvas.width,canvas.height);}
+  c.save();c.scale(canvas.width/1200,canvas.height/1800);if(cfg.frameElementsEnabled!==false)drawFrameElements(c);c.restore();
   let slots;
   if(cfg.frameMode==="custom"&&cfg.frameOverlay){
     const previousWidth=W;
