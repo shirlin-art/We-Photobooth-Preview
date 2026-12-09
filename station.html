@@ -51,7 +51,7 @@
     <select id="copies" aria-label="Copies"><option value="1">1 copy</option><option value="2">2 copies</option><option value="3">3 copies</option></select>
     <button id="printNew" class="main" disabled>Print new (0)</button>
     <select id="langSel" aria-label="Language"><option value="en">EN</option><option value="zh">中文</option><option value="ms">BM</option></select>
-    <span class="pill" id="status">Starting…</span>
+    <input id="find" placeholder="Find by photo ID" autocapitalize="characters" style="padding:8px 10px;border-radius:8px;border:1px solid #bbb;width:150px"><span class="pill" id="status">Starting…</span>
   </div>
 </header>
 
@@ -94,14 +94,17 @@ function setPaper(){
 $("#paper").onchange = e => { st.paper=e.target.value; setPaper(); save(); };
 $("#copies").onchange = e => { st.copies=+e.target.value; save(); };
 
+const pidOf = it => String(it.public_id||"").split("/").pop().toUpperCase().replace(/_2$/,"");
+const isSheet = it => /_2$/i.test(String(it.public_id||""));
 function render(){
   const grid = $("#grid"); grid.innerHTML = "";
-  items.forEach(it=>{
+  const q=($("#find").value||"").trim().toUpperCase();
+  items.filter(it=>!q||pidOf(it).includes(q)).forEach(it=>{
     const d = document.createElement("div"); d.className = "card";
     const img = document.createElement("img"); img.loading="lazy"; img.alt=""; img.src = url(it,400);
     const b = document.createElement("div"); b.className = "bar";
     const n = st.printed[it.public_id]||0, pending = queue.includes(it.public_id);
-    const lab = document.createElement("span"); lab.textContent = new Date(it.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
+    const lab = document.createElement("span"); lab.textContent = (/^[A-Z0-9]{4}$/.test(pidOf(it))?"#"+pidOf(it)+(isSheet(it)?" ×2 strips":"")+" · ":"")+new Date(it.created_at).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"});
     const btn = document.createElement("button"); btn.textContent = n ? "Print again" : "Print";
     btn.onclick = () => enqueue(it.public_id, true);
     b.append(lab, btn); d.append(img, b);
@@ -145,6 +148,7 @@ async function pump(){
 }
 function showStatus(){ $("#status").textContent = items.length+" photos · updated "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}); }
 
+$("#find").oninput = () => render();
 $("#printNew").onclick = () => items.filter(i=>!st.printed[i.public_id]).reverse().forEach(i=>enqueue(i.public_id));
 $("#auto").onclick = () => {
   st.auto = !st.auto;
