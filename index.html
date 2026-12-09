@@ -2228,9 +2228,9 @@ function activateEvent(id){
   activeCustomThemeId="";applyTheme();showFrameUi();openHost();toast("Event switched. Settings reloaded.");
 }
 function createEvent(){
-  persistActiveEvent();const store=readEventStore(),now=new Date().toISOString();
-  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"",ev:"party",lang:"",lg:"",frameOverlay:"",frameWindow:"",frameElements:[],frameId:"theme",frameElementsEnabled:true});
-  const rec={id:makeEventId(),name:"New Event",config:fresh,createdAt:now,updatedAt:now};
+  persistActiveEvent();const store=readEventStore(),now=new Date().toISOString(),id=makeEventId();
+  const fresh=Object.assign({},DEF,{b:"",g:"",d:"",t:"",cn:"",up:"",tg:"event-"+id,ev:"party",lang:"",lg:"",frameOverlay:"",frameWindow:"",frameElements:[],frameId:"theme",frameElementsEnabled:true});
+  const rec={id,name:"New Event",config:fresh,createdAt:now,updatedAt:now};
   store.events.push(rec);store.activeEventId=rec.id;store.version=1;
   if(!writeEventStore(store)){toast("Could not create event. Check device storage.");return;}
   activeEventId=rec.id;Object.assign(cfg,DEF,fresh);cfg.frameOverlay="";cfg.frameWindow="";cfg.frameElements=[];cfg.frameId="theme";cfg.frameElementsEnabled=true;state.frame=THEME;
@@ -3996,12 +3996,18 @@ $("#shareBtn").onclick = async () => {
 /* ================= host settings + QR ================= */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
 function guestUrl(hash){
-  const q=new URLSearchParams(); Object.keys(DEF).forEach(k=>{ if(cfg[k]!==DEF[k] || "bgdc".includes(k)&&k.length===1) q.set(k,cfg[k]); });
-  if(activeEventId) q.set("event",activeEventId); if(cfg.frameMode) q.set("fm",cfg.frameMode); if(cfg.frameOverlay) q.set("fo",cfg.frameOverlay); if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
-  if(cfg.frameScale&&Number(cfg.frameScale)!==100) q.set("fs",String(cfg.frameScale));
-  if(cfg.frameX&&Number(cfg.frameX)!==0) q.set("fx",String(cfg.frameX));
-  if(cfg.frameY&&Number(cfg.frameY)!==0) q.set("fy",String(cfg.frameY));
-  if(Array.isArray(cfg.frameElements)&&cfg.frameElements.length) q.set("fe",JSON.stringify(cfg.frameElements.slice(0,20)));
+  const q=new URLSearchParams();
+  /* QR settings are authoritative on guest devices: include defaults and empty
+     values so a guest's previously saved event/frame settings cannot leak in. */
+  Object.keys(DEF).forEach(k=>q.set(k,String(cfg[k]??DEF[k]??"")));
+  if(activeEventId) q.set("event",activeEventId);
+  q.set("fm",cfg.frameMode||"system");
+  q.set("fo",cfg.frameOverlay||"");
+  q.set("fw",cfg.frameWindow||"");
+  q.set("fs",String(Number(cfg.frameScale)||100));
+  q.set("fx",String(Number(cfg.frameX)||0));
+  q.set("fy",String(Number(cfg.frameY)||0));
+  q.set("fe",JSON.stringify(Array.isArray(cfg.frameElements)?cfg.frameElements.slice(0,20):[]));
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
   return location.origin+location.pathname+"?"+q.toString()+(hash||"");
 }
