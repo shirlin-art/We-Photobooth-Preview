@@ -2830,6 +2830,17 @@ async function startCam(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("nocam");
     stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:facing, width:{ideal:1920}, height:{ideal:1920}}, audio:false});
     vid.srcObject = stream; await vid.play();
+    if(!vid.videoWidth || !vid.videoHeight){
+      await new Promise((resolve,reject)=>{
+        const ready=()=>{cleanup();resolve();}, fail=()=>{cleanup();reject(new Error("Camera did not provide a video frame."));};
+        const timer=setTimeout(fail,5000);
+        function cleanup(){clearTimeout(timer);vid.removeEventListener("loadeddata",ready);vid.removeEventListener("error",fail);}
+        vid.addEventListener("loadeddata",ready,{once:true});
+        vid.addEventListener("error",fail,{once:true});
+        if(vid.videoWidth&&vid.videoHeight)ready();
+      });
+    }
+    if(!vid.videoWidth || !vid.videoHeight) throw new Error("Camera frame is not ready.");
     applyMirror(); camOK = true; startPv();
   }catch(e){
     camOK = false; const err=$("#camErr"); err.hidden=false;
@@ -2892,8 +2903,10 @@ const mirrorOn = () => facing==="user" && cfg.mir!=="0";
 function applyMirror(){ const tf=mirrorOn()?"scaleX(-1)":"none"; vid.style.transform=tf; pv.style.transform=tf; pvgl.style.transform=tf;
   const b=$("#mirBtn"); if(b){ b.textContent=cfg.mir==="0"?"🪞 Mirror: off":"🪞 Mirror: on"; b.style.display=facing==="user"?"":"none"; } }
 function capture(i){
-  let w=vid.videoWidth, h=vid.videoHeight; const k=Math.min(1,1600/Math.max(w,h));
-  const c=mkCanvas(Math.round(w*k),Math.round(h*k)), x=c.getContext("2d");
+  const w=vid.videoWidth, h=vid.videoHeight;
+  if(!vid.srcObject || !w || !h || vid.readyState<2) throw new Error("Camera is still preparing. Please try again.");
+  const k=Math.min(1,1600/Math.max(w,h)), c=mkCanvas(Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))), x=c.getContext("2d");
+  if(!x) throw new Error("Could not prepare the photo.");
   if(mirrorOn()){ x.translate(c.width,0); x.scale(-1,1); }
   x.drawImage(vid,0,0,c.width,c.height); setShot(i,c);
 }
@@ -3001,16 +3014,26 @@ syncBurst();
 async function runShoot(){
   const my=++token; $("#startBtn").hidden=true; $("#shutHint").hidden=true;
   const burst=burstOn && pending.length>1; let first=true; sfxUnlock(); $("#sCam").classList.add("shooting");
-  if(pending.length>1) btsStart();
-  while(pending.length){
-    fitVF(); updateCamUI();
-    for(let n=(burst&&!first)?2:3;n>0;n--){ $("#count").textContent=n; $("#count").classList.add("on"); sfx("tick"); await sleep(burst?(first?800:650):900); if(my!==token) return; }
-    first=false; $("#count").classList.remove("on");
-    const i=pending[0]; capture(i); pending.shift(); flash(); sfx("shutter"); renderThumbs(); previewFx();
-    await sleep(burst?450:1000); if(my!==token) return;
+  try{
+    if(!vid.videoWidth || !vid.videoHeight || vid.readyState<2) throw new Error("Camera is not ready yet. Please wait a moment and try again.");
+    if(pending.length>1) btsStart();
+    while(pending.length){
+      fitVF(); updateCamUI();
+      for(let n=(burst&&!first)?2:3;n>0;n--){ $("#count").textContent=n; $("#count").classList.add("on"); sfx("tick"); await sleep(burst?(first?800:650):900); if(my!==token) return; }
+      first=false; $("#count").classList.remove("on");
+      const i=pending[0]; capture(i); pending.shift(); flash(); sfx("shutter"); renderThumbs(); previewFx();
+      await sleep(burst?450:1000); if(my!==token) return;
+    }
+    try{ await btsStop(); }catch(e){}
+    stopCam(); goEdit();
+  }catch(e){
+    try{ await btsStop(); }catch(err){}
+    $("#count").classList.remove("on");
+    toast(e&&e.message?e.message:"Couldn't take the photo. Please try again.");
+    $("#startBtn").hidden=false; $("#shutHint").hidden=!camOK;
+  }finally{
+    $("#sCam").classList.remove("shooting");
   }
-  try{ await btsStop(); }catch(e){}
-  $("#sCam").classList.remove("shooting"); stopCam(); goEdit();
 }
 $("#startBtn").onclick = () => { if(camOK) runShoot(); else $("#fileIn").click(); };
 
