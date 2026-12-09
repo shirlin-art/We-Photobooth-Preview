@@ -4,8 +4,8 @@
 "use strict";
 var T = {   /* "English": [中文, Bahasa Melayu] */
 /* welcome */
-"No app download needed. Take photos, decorate, and save a keepsake!":["无需下载应用。拍照、装饰，保存专属纪念！","Tak perlu muat turun aplikasi. Ambil gambar, hias dan simpan kenangan anda!"],
-"Start Photo Booth 📸":["开始拍照 📸","Mula Photobooth 📸"],
+"Take photos, decorate them, and print a keepsake!":["拍照、装饰，再打印一张珍贵的纪念照！","Ambil gambar, hias, dan cetak sebagai kenangan!"],
+"Tap to start 📸":["点击开始 📸","Ketik untuk mula 📸"],
 "🖼 View photo album":["🖼 查看相册","🖼 Lihat album foto"],
 "✏️ Edit names, date & theme":["✏️ 编辑名字、日期与主题","✏️ Edit nama, tarikh & tema"],
 "Your photos stay on your phone":["你的照片保存在你的手机里","Foto anda disimpan dalam telefon anda"],
