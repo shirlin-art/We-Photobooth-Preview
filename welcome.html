@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f6f2">
+<title>We Photobooth — Make moments yours</title>
+<meta name="description" content="A simple digital photobooth for celebrations. Create an event, share a QR code and let guests capture their moments on their own phones.">
+<style>
+:root{--ink:#272522;--muted:#716d67;--paper:#f8f6f2;--white:#fff;--rose:#c58f86;--rose-dark:#a96f67;--line:#e9e3dc;--soft:#f1e9e3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.55}a{color:inherit;text-decoration:none}.wrap{width:min(1120px,calc(100% - 40px));margin:auto}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}.brand{font-weight:800;letter-spacing:-.04em;font-size:21px}.brand span{color:var(--rose-dark)}nav{display:flex;gap:28px;align-items:center;font-size:14px;color:var(--muted)}nav a:hover{color:var(--ink)}.btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 21px;border-radius:999px;background:var(--ink);color:white;font-weight:650;font-size:14px;transition:.2s}.btn:hover{transform:translateY(-2px);background:#45403a}.btn.light{background:white;color:var(--ink);border:1px solid var(--line)}.hero{padding:82px 0 76px;display:grid;grid-template-columns:1.05fr .95fr;gap:55px;align-items:center}.eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--rose-dark);font-weight:750}.hero h1{font-size:clamp(44px,6vw,70px);line-height:1.04;letter-spacing:-.065em;margin:18px 0}.hero p{font-size:17px;color:var(--muted);max-width:480px;margin:0 0 28px}.actions{display:flex;gap:12px;flex-wrap:wrap}.visual{min-height:420px;background:#eee4dc;border-radius:30px;position:relative;overflow:hidden;display:grid;place-items:center;padding:30px}.photo-card{width:min(275px,80%);background:white;padding:12px 12px 42px;box-shadow:0 22px 55px #44352b26;transform:rotate(-5deg);border-radius:5px}.photo-card .photo{height:285px;border-radius:2px;background:linear-gradient(145deg,#d8b6a9,#f1d9c9 48%,#9d8178);display:grid;place-items:center;color:#fff;font-size:54px}.photo-card small{display:block;text-align:center;margin-top:13px;color:#74645d;font-size:12px;letter-spacing:.12em}.spark{position:absolute;font-size:34px;color:#a96f67}.spark.one{top:48px;right:55px}.spark.two{bottom:52px;left:48px}.section{padding:70px 0}.section h2{font-size:clamp(30px,4vw,42px);letter-spacing:-.045em;margin:10px 0 12px}.intro{max-width:560px;color:var(--muted);margin:0}.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:34px}.step{background:white;border:1px solid var(--line);border-radius:20px;padding:25px}.num{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--rose-dark);font-weight:800}.step h3{margin:18px 0 7px;font-size:18px}.step p{margin:0;color:var(--muted);font-size:14px}.cta{background:#eee4dc;border-radius:28px;padding:44px;display:flex;align-items:center;justify-content:space-between;gap:24px}.cta h2{margin:0 0 8px}.cta p{margin:0;color:var(--muted)}footer{padding:30px 0 42px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);margin-top:70px}
+@media(max-width:760px){nav a:not(.btn){display:none}.hero{grid-template-columns:1fr;padding:58px 0 50px;gap:34px}.visual{min-height:340px}.photo-card .photo{height:230px}.steps{grid-template-columns:1fr}.section{padding:52px 0}.cta{padding:30px;display:block}.cta .btn{margin-top:22px}footer{display:block}footer span{display:block;margin-top:8px}}
+</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="welcome.html">we<span>photobooth</span>.</a>
+  <nav aria-label="Main navigation">
+    <a href="#how">How it works</a>
+    <a href="#about">About</a>
+    <a class="btn" href="index.html">Open photobooth</a>
+  </nav>
+</header>
+<main>
+<section class="hero wrap">
+  <div>
+    <div class="eyebrow">Your moments, your way</div>
+    <h1>Make memories.<br>Keep them yours.</h1>
+    <p>A simple digital photobooth for weddings, birthdays and every little celebration. No special camera needed — guests use their own phones.</p>
+    <div class="actions">
+      <a class="btn" href="index.html">Create an event&nbsp; →</a>
+      <a class="btn light" href="#how">See how it works</a>
+    </div>
+  </div>
+  <div class="visual" aria-label="Decorative photobooth preview">
+    <span class="spark one">✦</span><span class="spark two">✧</span>
+    <div class="photo-card"><div class="photo">✦</div><small>A LITTLE MOMENT TO KEEP</small></div>
+  </div>
+</section>
+<section class="section wrap" id="how">
+  <div class="eyebrow">Easy as one, two, three</div>
+  <h2>Every guest is part of the memory.</h2>
+  <p class="intro">Set up your event, share its QR code, and let everyone capture and decorate their own photos.</p>
+  <div class="steps">
+    <article class="step"><div class="num">01</div><h3>Create your event</h3><p>Choose your event style, photo layout and frame.</p></article>
+    <article class="step"><div class="num">02</div><h3>Share the QR code</h3><p>Guests scan the event link on their phones. No app installation needed.</p></article>
+    <article class="step"><div class="num">03</div><h3>Capture and keep</h3><p>Take photos, add your personal touches and save your memories.</p></article>
+  </div>
+</section>
+<section class="section wrap" id="about">
+  <div class="cta">
+    <div><div class="eyebrow">Ready when you are</div><h2>Your next event starts here.</h2><p>Bring everyone together, one photo at a time.</p></div>
+    <a class="btn" href="index.html">Try We Photobooth&nbsp; →</a>
+  </div>
+</section>
+</main>
+<footer class="wrap"><strong>wephotobooth.</strong><span>Simple moments. Lasting memories.</span></footer>
+</body>
+</html>
