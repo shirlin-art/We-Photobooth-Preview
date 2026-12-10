@@ -4327,7 +4327,11 @@ $("#zoneDetect").onclick=()=>{
  if(!frameOverlayImg||frameOverlayLoaded!==cfg.frameOverlay){toast("Upload a frame first.");return;}
  try{
   const c=mkCanvas(1200,1800),x=c.getContext("2d",{willReadFrequently:true});x.drawImage(frameOverlayImg,0,0,1200,1800);
-  applyDetectedZones(x.getImageData(0,0,1200,1800).data,1200,1800);
+  const dd=x.getImageData(0,0,1200,1800).data;
+  if(!applyDetectedZones(dd,1200,1800,true)){
+   let gr=0; for(let p=0;p<dd.length;p+=4){ if(dd[p+3]>=40&&dd[p+1]>90&&dd[p+1]>dd[p]*1.35&&dd[p+1]>dd[p+2]*1.25) gr++; }
+   toast(gr>=3000?"Your frame still has solid green areas. Tap Upload frame and pick the same file again: the green is removed and the windows are found automatically.":"No see-through photo windows found. Use the zone editor to place them by hand.");
+  }else toast("Found "+customZones().length+" photo windows ✓ photos will fit automatically.");
  }catch(err){toast("Could not read the frame for detection.");return;}
  saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
 };
@@ -4346,7 +4350,15 @@ $("#frameFile").onchange=async e=>{
   const w=Math.max(1,Math.round(im.naturalWidth*k)),h=Math.max(1,Math.round(im.naturalHeight*k));
   const c=mkCanvas(1200,1800),x=c.getContext("2d",{willReadFrequently:true});
   x.drawImage(im,(1200-w)/2,(1800-h)/2,w,h);URL.revokeObjectURL(temp);
-  if(mode==="green"){
+  /* Auto-detect the frame type: a picture with solid green photo areas but no see-through areas is a green-screen frame,
+     even if "Transparent PNG" was selected. */
+  let useGreen=mode==="green";
+  if(!useGreen){
+    const d0=x.getImageData(0,0,1200,1800).data; let clear=0,gr=0;
+    for(let p=0;p<d0.length;p+=4){ if(d0[p+3]<40) clear++; else if(d0[p+1]>90&&d0[p+1]>d0[p]*1.35&&d0[p+1]>d0[p+2]*1.25) gr++; }
+    if(clear<3000&&gr>=3000){ useGreen=true; $("#frameUploadMode").value="green"; }
+  }
+  if(useGreen){
     const framePixels=x.getImageData(0,0,1200,1800),px=framePixels.data;
     let minX=1200,minY=1800,maxX=-1,maxY=-1;
     for(let yy=0;yy<1800;yy++)for(let xx=0;xx<1200;xx++){
@@ -4363,7 +4375,7 @@ $("#frameFile").onchange=async e=>{
   const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/image/upload",{method:"POST",body:fd});
   const data=await response.json();if(!response.ok)throw new Error(data.error&&data.error.message||response.status);
   cfg.frameOverlay=data.secure_url;cfg.frameMode="custom";saveCfg();loadFrameOverlay();showFrameUi();baseDirty=true;try{redraw();}catch(e){}refreshHost();
-  toast((mode==="green"?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+(found?("Found "+found+" photo window"+(found>1?"s":"")+" ✓ ") :"No photo windows found, adjust them in the zone editor. ")+"Save & update QR to share it with guests.");
+  toast((useGreen?"Green Screen removed ✓ ":"Frame uploaded ✓ ")+(found?("Found "+found+" photo window"+(found>1?"s":"")+" ✓ ") :"No photo windows found, adjust them in the zone editor. ")+"Save & update QR to share it with guests.");
  }catch(err){toast("Frame upload failed: "+String(err.message||err).slice(0,70));}
 };
 
