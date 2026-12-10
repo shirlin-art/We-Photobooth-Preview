@@ -2090,6 +2090,7 @@ body.st-oak #sCam #camStage .picBadge{top:auto;bottom:6px;right:-6px}
   <div class="hostonly">
   <canvas id="qrPreview" width="240" height="240" style="width:240px;height:240px"></canvas>
   <div class="url" id="hostUrl"></div>
+  <div class="btnrow"><button class="btn small" id="mkShort" type="button">🔗 Make short link</button><button class="btn alt small" id="copyLink" type="button">📋 Copy link</button></div>
   <p class="small-note" id="hostWarn"></p>
   <div class="btnrow">
     <button class="btn alt small" id="printSign">🖨 Booth QR sign</button>
@@ -2151,7 +2152,15 @@ const eventStore = readEventStore();
 let activeEventId = "";
 const cfg = (()=>{
   let legacy={}; try{ legacy=JSON.parse(localStorage.getItem("pbcfg2")||"{}"); }catch(e){}
-  const q=new URLSearchParams(location.search);
+  let q=new URLSearchParams(location.search);
+  /* Short link (?s=cloud/v123/file.json): the full settings live in a tiny file in the host's Cloudinary. Read it now (before the page is built). */
+  if(q.has("s")){
+    try{
+      const m=/^([A-Za-z0-9_-]+)\/([A-Za-z0-9_\-\/.]+)$/.exec(q.get("s")||"");
+      if(m){ const x=new XMLHttpRequest(); x.open("GET","https://res.cloudinary.com/"+m[1]+"/raw/upload/"+m[2],false); x.send(); if(x.status===200){ const j=JSON.parse(x.responseText); if(j&&typeof j.q==="string") q=new URLSearchParams(j.q); } }
+    }catch(e){}
+    if(!q.has("event")&&!q.has("b")&&!q.has("cn")) setTimeout(()=>{ try{ toast("Couldn't load the event settings. Check your connection and scan again."); }catch(e){} },900);
+  }
   const requestedId=q.get("event")||"";
   let record=requestedId?eventStore.events.find(e=>e.id===requestedId):null;
   if(!record){
@@ -2165,9 +2174,13 @@ const cfg = (()=>{
   }
   activeEventId=record.id;
   eventStore.activeEventId=activeEventId;
-  const o=Object.assign({},DEF,record.config||legacy);
+  /* A guest link carries everything it needs, so anything it leaves out means "default", never a leftover from this phone. */
+  const o=Object.assign({},DEF,hasParams?{}:(record.config||legacy));
   if(q.has("fm")) o.frameMode=q.get("fm");
-  if(q.has("fo")) o.frameOverlay=q.get("fo");
+  if(q.has("fo")){ const fo=q.get("fo"); o.frameOverlay=(fo&&!/^https?:/.test(fo))?"https://res.cloudinary.com/"+(q.get("cn")||"")+"/image/upload/"+fo:fo; }
+  if(q.has("ft")) o.frameTemplate=q.get("ft");
+  if(q.has("pr")) o.photoRotation=Number(q.get("pr"))||0;
+  if(q.has("cz")){ const zs=q.get("cz").split(";").map(t=>t.split(",").map(Number)).filter(a=>a.length===5&&a.every(Number.isFinite)).map(a=>({x:a[0],y:a[1],w:a[2],h:a[3],rotation:a[4]})); if(zs.length) o.customPhotoZones=zs; }
   if(q.has("fw")) o.frameWindow=q.get("fw");
   if(q.has("fs")) o.frameScale=Number(q.get("fs"))||100;
   if(q.has("fx")) o.frameX=Number(q.get("fx"))||0;
@@ -2176,6 +2189,7 @@ const cfg = (()=>{
   let any=false;
   for(const k of Object.keys(DEF)) if(q.has(k)){ o[k]=q.get(k); any=true; }
   if(!PAPERS[o.p]) o.p="4x6";
+  o.frameElementsEnabled=!(o.frameElementsEnabled===false||o.frameElementsEnabled==="false");   /* link values are text: "false" must really mean off */
   if(!hasParams){
     record.config=Object.assign({},o);
     record.name=eventLabel(o);
@@ -4210,21 +4224,51 @@ $("#shareBtn").onclick = async () => {
 
 /* ================= host settings + QR ================= */
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest(".modal").classList.remove("on"));
-function guestUrl(hash){
+function guestParams(){
   const q=new URLSearchParams();
-  /* QR settings are authoritative on guest devices: include defaults and empty
-     values so a guest's previously saved event/frame settings cannot leak in. */
-  Object.keys(DEF).forEach(k=>q.set(k,String(cfg[k]??DEF[k]??"")));
+  /* Only settings that differ from the defaults are written: guest phones start from the defaults, so the link stays short. */
+  Object.keys(DEF).forEach(k=>{ const v=String(cfg[k]??DEF[k]??""); if(v!==String(DEF[k]??"")) q.set(k,v); });
   if(activeEventId) q.set("event",activeEventId);
-  q.set("fm",cfg.frameMode||"system");
-  q.set("fo",cfg.frameOverlay||"");
-  q.set("fw",cfg.frameWindow||"");
-  q.set("fs",String(Number(cfg.frameScale)||100));
-  q.set("fx",String(Number(cfg.frameX)||0));
-  q.set("fy",String(Number(cfg.frameY)||0));
-  q.set("fe",JSON.stringify(Array.isArray(cfg.frameElements)?cfg.frameElements.slice(0,20):[]));
+  const mode=cfg.frameMode||"system"; q.set("fm",mode);
+  const pre="https://res.cloudinary.com/"+(cfg.cn||"")+"/image/upload/";
+  if(cfg.frameOverlay) q.set("fo",String(cfg.frameOverlay).startsWith(pre)?String(cfg.frameOverlay).slice(pre.length):cfg.frameOverlay);
+  if(cfg.frameWindow) q.set("fw",cfg.frameWindow);
+  if(Number(cfg.frameScale)&&Number(cfg.frameScale)!==100) q.set("fs",String(Number(cfg.frameScale)));
+  if(Number(cfg.frameX)) q.set("fx",String(Number(cfg.frameX)));
+  if(Number(cfg.frameY)) q.set("fy",String(Number(cfg.frameY)));
+  if(mode==="system"&&cfg.frameTemplate) q.set("ft",cfg.frameTemplate);
+  if(Number(cfg.photoRotation)>0&&mode!=="custom") q.set("pr",String(Number(cfg.photoRotation)));
+  if(mode==="custom"&&cfg.frameOverlay&&Array.isArray(cfg.customPhotoZones)&&cfg.customPhotoZones.length) q.set("cz",cfg.customPhotoZones.map(z=>[z.x,z.y,z.w,z.h,z.rotation||0].map(v=>Math.round(Number(v)*10)/10).join(",")).join(";"));
+  const els=(cfg.frameElementsEnabled!==false&&Array.isArray(cfg.frameElements))?cfg.frameElements.slice(0,20):[];
+  if(els.length) q.set("fe",JSON.stringify(els.map(e=>{ const o={...e}; if(!o.rotation) delete o.rotation; if(!o.shadow) delete o.shadow; if(!o.outline) delete o.outline; return o; })));
   if(activeCustomThemeId) q.set("theme",activeCustomThemeId);
-  return location.origin+location.pathname+"?"+q.toString()+(hash||"");
+  return q;
+}
+let shortCache={sig:"",url:""}, shortBusy=false;
+try{ const sc=JSON.parse(localStorage.getItem("pbshort")||"null"); if(sc&&sc.sig&&sc.url) shortCache=sc; }catch(e){}
+function guestUrl(hash){
+  const qs=guestParams().toString();
+  if(shortCache.url&&shortCache.sig===qs) return shortCache.url+(hash||"");   /* short link is only used while it still matches the current settings */
+  return location.origin+location.pathname+"?"+qs+(hash||"");
+}
+/* Save the settings as a tiny file in the host's own Cloudinary and link to it: ~60 characters instead of ~1,500, so the QR code is easy to scan. */
+async function makeShortLink(auto){
+  if(!cloudOn()){ if(!auto) toast("Set Cloud name + Upload preset first (☁ Photo album), tap Save, then try again."); return false; }
+  const qs=guestParams().toString();
+  if(shortCache.url&&shortCache.sig===qs){ if(!auto) toast("Short link is ready ✓"); return true; }
+  if(shortBusy) return false; shortBusy=true;
+  try{
+    const fd=new FormData(); fd.append("file",new Blob([JSON.stringify({v:1,q:qs})],{type:"application/json"}),"event.json"); fd.append("upload_preset",cfg.up); fd.append("tags","photobooth-event");
+    const r=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(cfg.cn)+"/raw/upload",{method:"POST",body:fd}), d=await r.json();
+    if(!r.ok) throw new Error(d.error&&d.error.message||r.status);
+    const pre="https://res.cloudinary.com/"+cfg.cn+"/raw/upload/", u=String(d.secure_url||"");
+    if(!u.startsWith(pre)) throw new Error("unexpected reply");
+    shortCache={sig:qs,url:location.origin+location.pathname+"?s="+cfg.cn+"/"+u.slice(pre.length)};
+    try{ localStorage.setItem("pbshort",JSON.stringify(shortCache)); }catch(e){}
+    refreshHost(); if(!auto) toast("Short link ready ✓ the QR code is now much easier to scan.");
+    return true;
+  }catch(e){ if(!auto) toast("Short link failed: "+String(e.message||e).slice(0,70)+". The long link still works."); return false; }
+  finally{ shortBusy=false; }
 }
 function stationUrl(){
   const q=new URLSearchParams(); [["cn",cfg.cn],["tg",cfg.tg],["p",cfg.p],["b",cfg.b],["g",cfg.g],["c",cfg.c],["lang",cfg.lang||getLang()]].forEach(([k,v])=>{ if(v) q.set(k,v); });
@@ -4498,10 +4542,12 @@ $("#eventCreate").onclick=createEvent;
 $("#hApply").onclick = () => {
   cfg.b=$("#hB").value.trim(); cfg.g=$("#hG").value.trim(); cfg.d=$("#hD").value||cfg.d; cfg.t=$("#hT").value.trim(); cfg.c=$("#hC").value||DEF.c; cfg.p=$("#hP").value;
   cfg.ev=$("#hEv").value; cfg.lang=$("#hLang").value; { const all=[...document.querySelectorAll("#hLy input")], on=all.filter(c=>c.checked).map(c=>c.value); cfg.ly=(on.length&&on.length<all.length)?on.join(","):""; } cfg.mir=$("#hMir").value; cfg.ls=$("#hLs").value; cfg.lp=$("#hLp").value; cfg.st=$("#hSt").value; cfg.pi=$("#hPi").checked?"1":""; cfg.bw=$("#hBw").checked?"1":""; cfg.bd=$("#hBd").value.trim(); cfg.mq=$("#hMq").value.trim(); {const lg=$("#hLg").value.trim().replace(/^\/+/,"");if(lg)cfg.lg=lg;else if(!/^https?:/.test(cfg.lg||""))cfg.lg="";} applyStyle(); applyMirror(); loadLogo(); showLogoUi(); if(cfg.lang) setLang(cfg.lang); cfg.cn=$("#hCn").value.trim(); cfg.up=$("#hUp").value.trim(); cfg.tg=($("#hTg").value.trim()||DEF.tg).replace(/[^a-zA-Z0-9_-]/g,"-"); cfg.raw=$("#hRaw").checked?"1":"0";
-  saveCfg(); applyTheme(); refreshHost(); renderEventList(); toast("Saved. Now print the QR sign.");
+  saveCfg(); applyTheme(); refreshHost(); renderEventList(); toast("Saved. Now print the QR sign."); makeShortLink(true);
 };
-$("#printSign").onclick = () => printSign(tr("Scan to take a photo!"), guestUrl(""), tr("1  Scan     2  Smile     3  Print"));
-$("#printAlbum").onclick = () => { if(!cloudOn()){ toast("Set up the cloud album first"); return; } printSign(tr("See all our photos!"), guestUrl("#album"), tr("Scan to view and download")); };
+$("#mkShort").onclick=()=>makeShortLink(false);
+$("#copyLink").onclick=async()=>{ const u=guestUrl(""); try{ await navigator.clipboard.writeText(u); toast("Link copied."); }catch(e){ prompt("Copy this link:",u); } };
+$("#printSign").onclick = async () => { await makeShortLink(true); printSign(tr("Scan to take a photo!"), guestUrl(""), tr("1  Scan     2  Smile     3  Print")); };
+$("#printAlbum").onclick = async () => { if(!cloudOn()){ toast("Set up the cloud album first"); return; } await makeShortLink(true); printSign(tr("See all our photos!"), guestUrl("#album"), tr("Scan to view and download")); };
 function printSign(title,url,foot){
   const s=mkCanvas(W,H), c=s.getContext("2d"), f=THEME;
   c.fillStyle=f.bg; c.fillRect(0,0,W,H); c.strokeStyle=f.accent; c.lineWidth=8; c.strokeRect(30,30,W-60,H-60); c.lineWidth=2; c.strokeRect(52,52,W-104,H-104);
