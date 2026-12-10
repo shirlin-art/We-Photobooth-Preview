@@ -3432,19 +3432,24 @@ function customZones(){return Array.isArray(cfg.customPhotoZones)&&cfg.customPho
    Finds every separate see-through (transparent or keyed-out green) area, and fits a rotated rectangle to each one,
    so the photos land exactly in the windows with the right tilt. Returns zones in the same units as the zone editor (percent). */
 function detectPhotoWindows(data,w,h){
-  const N=w*h, lab=new Int32Array(N), stack=new Int32Array(N), comps=[], hole=i=>data[i*4+3]<40;
+  const N=w*h, lab=new Int32Array(N), stack=new Int32Array(N), comps=[];
+  const H=new Uint8Array(N); for(let i=0;i<N;i++) H[i]=data[i*4+3]<40?1:0;
+  /* shrink first, so windows that only touch each other are counted separately; try a strong shrink, then a gentle one for slim windows */
+  for(const R of [28,12]){
+  lab.fill(0); comps.length=0;
+  const E=boxMorph(H,w,h,R,true), seen=new Int32Array(N);
   for(let i=0;i<N;i++){
-    if(lab[i]||!hole(i)) continue;
-    const id=comps.length+1; let sp=0, area=0, minX=w, minY=h, maxX=-1, maxY=-1; stack[sp++]=i; lab[i]=id;
-    while(sp){
-      const q=stack[--sp], x=q%w, y=(q-x)/w; area++;
-      if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y;
-      if(x>0){const n=q-1; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
-      if(x<w-1){const n=q+1; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
-      if(y>0){const n=q-w; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
-      if(y<h-1){const n=q+w; if(!lab[n]&&hole(n)){lab[n]=id;stack[sp++]=n;}}
-    }
-    comps.push({id,area,minX,minY,maxX,maxY});
+    if(!E[i]||seen[i]) continue; let sp=0; const members=[]; stack[sp++]=i; seen[i]=1;
+    while(sp){ const q=stack[--sp], x=q%w, y=(q-x)/w; members.push(q);
+      if(x>0&&E[q-1]&&!seen[q-1]){seen[q-1]=1;stack[sp++]=q-1;} if(x<w-1&&E[q+1]&&!seen[q+1]){seen[q+1]=1;stack[sp++]=q+1;}
+      if(y>0&&E[q-w]&&!seen[q-w]){seen[q-w]=1;stack[sp++]=q-w;} if(y<h-1&&E[q+w]&&!seen[q+w]){seen[q+w]=1;stack[sp++]=q+w;} }
+    if(members.length<150) continue;
+    const m=new Uint8Array(N); members.forEach(q=>m[q]=1);
+    const D=boxMorph(m,w,h,R,false), id=comps.length+1; let area=0, minX=w, minY=h, maxX=-1, maxY=-1;   /* grow it back to its real size */
+    for(let q=0;q<N;q++){ if(!D[q]||!H[q]||lab[q]) continue; lab[q]=id; area++; const x=q%w, y=(q-x)/w; if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; }
+    if(area) comps.push({id,area,minX,minY,maxX,maxY});
+  }
+  if(comps.some(c=>c.area>=3000)) break;
   }
   /* ignore specks, and a see-through outer margin that wraps the whole picture */
   const found=comps.filter(c=>c.area>=3000 && !((c.maxX-c.minX+1)>=w*.95 && (c.maxY-c.minY+1)>=h*.95)).sort((a,b)=>b.area-a.area).slice(0,9);
@@ -3469,6 +3474,45 @@ function detectPhotoWindows(data,w,h){
   zones.sort((a,b)=>a.y-b.y);
   const rows=[]; zones.forEach(z=>{ const row=rows.find(r=>Math.abs(r[0].y-z.y)<Math.min(r[0].h,z.h)*.5); if(row) row.push(z); else rows.push([z]); });
   return rows.flatMap(r=>r.sort((a,b)=>a.x-b.x));
+}
+/* ---- a "transparent" PNG that was saved as a screenshot has the grey/white checkerboard painted into the picture.
+   Find those big checkerboard areas, turn them into real see-through windows, and report how many were found. ---- */
+function boxMorph(src,w,h,r,erode){
+  const tmp=new Uint8Array(w*h), out=new Uint8Array(w*h), cs=new Int32Array(Math.max(w,h)+1), n=2*r+1;
+  for(let y=0;y<h;y++){ const o=y*w; for(let x=0;x<w;x++) cs[x+1]=cs[x]+src[o+x];
+    for(let x=0;x<w;x++){ const lo=Math.max(0,x-r), hi=Math.min(w-1,x+r), sum=cs[hi+1]-cs[lo]; tmp[o+x]=erode?((x-r>=0&&x+r<w&&sum===n)?1:0):(sum>0?1:0); } }
+  for(let x=0;x<w;x++){ for(let y=0;y<h;y++) cs[y+1]=cs[y]+tmp[y*w+x];
+    for(let y=0;y<h;y++){ const lo=Math.max(0,y-r), hi=Math.min(h-1,y+r), sum=cs[hi+1]-cs[lo]; out[y*w+x]=erode?((y-r>=0&&y+r<h&&sum===n)?1:0):(sum>0?1:0); } }
+  return out;
+}
+function keyOutCheckerboard(px,w,h){
+  const N=w*h, M=new Uint8Array(N), R=24; let any=0;
+  for(let i=0;i<N;i++){ const r=px[i*4],g=px[i*4+1],b=px[i*4+2], mx=Math.max(r,g,b), mn=Math.min(r,g,b); if(mx-mn>10||px[i*4+3]<200) continue; const l=(r+g+b)/3; if(l>=196&&l<=212){ M[i]=1; any++; } }   /* the grey squares: only a painted-in checkerboard has big areas of this exact grey */
+  if(any<20000) return 0;
+  const C=boxMorph(boxMorph(M,w,h,R,false),w,h,R,true);   /* closing: joins the grey squares across the white ones into one solid area */
+  const E=boxMorph(C,w,h,28,true);   /* shrink: windows that only touch at a corner fall apart */
+  const lab=new Int32Array(N), stack=new Int32Array(N); let id=0, found=0;
+  for(let i=0;i<N;i++){
+    if(!E[i]||lab[i]) continue; id++; let sp=0; const members=[]; stack[sp++]=i; lab[i]=id;
+    while(sp){ const q=stack[--sp], x=q%w, y=(q-x)/w; members.push(q);
+      if(x>0&&E[q-1]&&!lab[q-1]){lab[q-1]=id;stack[sp++]=q-1;} if(x<w-1&&E[q+1]&&!lab[q+1]){lab[q+1]=id;stack[sp++]=q+1;}
+      if(y>0&&E[q-w]&&!lab[q-w]){lab[q-w]=id;stack[sp++]=q-w;} if(y<h-1&&E[q+w]&&!lab[q+w]){lab[q+w]=id;stack[sp++]=q+w;} }
+    if(members.length<6000) continue;
+    const m=new Uint8Array(N); members.forEach(q=>m[q]=1);
+    const D=boxMorph(m,w,h,28,false);   /* grow this one window back to its full size */
+    let area=0, white=0, grey=0; for(let q=0;q<N;q++){ if(!D[q]) continue; area++; const l=(px[q*4]+px[q*4+1]+px[q*4+2])/3; if(l>=246) white++; else if(l>=196&&l<=212) grey++; }
+    if(area<15000||white<area*.2||grey<area*.2) continue;
+    const fake=new Uint8ClampedArray(N*4).fill(255); for(let q=0;q<N;q++) if(D[q]) fake[q*4+3]=0;
+    const z=detectPhotoWindows(fake,w,h)[0]; if(!z) continue;
+    const cx=z.x/100*w, cy=z.y/100*h, hw=(z.w/100*w-8)/2+2, hh=(z.h/100*h-8)/2+2, a=(z.rotation||0)*Math.PI/180, co=Math.cos(a), si=Math.sin(a), ext=Math.ceil(Math.hypot(hw,hh))+2;
+    for(let y=Math.max(0,Math.floor(cy-ext));y<=Math.min(h-1,Math.ceil(cy+ext));y++) for(let x=Math.max(0,Math.floor(cx-ext));x<=Math.min(w-1,Math.ceil(cx+ext));x++){
+      const dx=x-cx, dy=y-cy, u=dx*co+dy*si, v=-dx*si+dy*co; if(Math.abs(u)>hw||Math.abs(v)>hh) continue;
+      const q=y*w+x, r=px[q*4],g=px[q*4+1],b=px[q*4+2];
+      if(Math.max(r,g,b)-Math.min(r,g,b)<=12&&(r+g+b)/3>=180) px[q*4+3]=0;   /* grey/white pixels inside the window become see-through */
+    }
+    found++;
+  }
+  return found;
 }
 function syncZoneSelect(){
   const sel=$("#zoneSelect"); if(!sel) return; const n=customZones().length, keep=Math.min(Number(sel.value)||0,n-1);
@@ -4330,7 +4374,8 @@ $("#zoneDetect").onclick=()=>{
   const dd=x.getImageData(0,0,1200,1800).data;
   if(!applyDetectedZones(dd,1200,1800,true)){
    let gr=0; for(let p=0;p<dd.length;p+=4){ if(dd[p+3]>=40&&dd[p+1]>90&&dd[p+1]>dd[p]*1.35&&dd[p+1]>dd[p+2]*1.25) gr++; }
-   toast(gr>=3000?"Your frame still has solid green areas. Tap Upload frame and pick the same file again: the green is removed and the windows are found automatically.":"No see-through photo windows found. Use the zone editor to place them by hand.");
+   const probe=new Uint8ClampedArray(dd); const fakeCk=gr<3000&&keyOutCheckerboard(probe,1200,1800);
+   toast(fakeCk?"Your frame has a checkerboard painted into the picture (not real transparency). Tap Upload frame and pick the same file again: the checkerboard is turned see-through automatically.":gr>=3000?"Your frame still has solid green areas. Tap Upload frame and pick the same file again: the green is removed and the windows are found automatically.":"No see-through photo windows found. Use the zone editor to place them by hand.");
   }else toast("Found "+customZones().length+" photo windows ✓ photos will fit automatically.");
  }catch(err){toast("Could not read the frame for detection.");return;}
  saveCfg();renderFrameGuide();baseDirty=true;try{redraw();}catch(e){}
@@ -4357,6 +4402,7 @@ $("#frameFile").onchange=async e=>{
     const d0=x.getImageData(0,0,1200,1800).data; let clear=0,gr=0;
     for(let p=0;p<d0.length;p+=4){ if(d0[p+3]<40) clear++; else if(d0[p+1]>90&&d0[p+1]>d0[p]*1.35&&d0[p+1]>d0[p+2]*1.25) gr++; }
     if(clear<3000&&gr>=3000){ useGreen=true; $("#frameUploadMode").value="green"; }
+    else if(clear<3000){ const fd0=x.getImageData(0,0,1200,1800), nw=keyOutCheckerboard(fd0.data,1200,1800); if(nw){ x.putImageData(fd0,0,0); toast("Checkerboard turned see-through ✓"); } }
   }
   if(useGreen){
     const framePixels=x.getImageData(0,0,1200,1800),px=framePixels.data;
