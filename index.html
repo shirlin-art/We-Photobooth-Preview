@@ -3555,6 +3555,9 @@ function customPhotoSlots(){
  });
 }
 function migrateTemplateFooter(){
+  /* A custom frame brings its own artwork: switch off the leftover text of a built-in template (it would print over the photos).
+     Text the host adds afterwards turns the text layer back on as usual. */
+  if(cfg.frameMode==="custom"&&cfg.frameOverlay&&cfg.frameTemplate){ cfg.frameTemplate=""; cfg.frameElementsEnabled=false; try{saveCfg();}catch(e){} }
   /* Events saved before the footer band existed have their footer text too low (it touched the border). Move only untouched defaults. */
   if(cfg.frameMode!=="system"||!Array.isArray(cfg.frameElements)) return;
   const T=cfg.frameTemplate;
